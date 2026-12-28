@@ -1,3 +1,4 @@
+import {parseMoney,displayDate,displayMoney} from './localMoney.js';
 import AccountantExport from './AccountantExport.jsx';
 import './compactUi.css';
 import Help from './Help.jsx';
@@ -20,7 +21,7 @@ import {
 import {
   Wallet, TrendingUp, TrendingDown, Landmark, CreditCard, ShieldCheck,
   Home, Car, Utensils, HeartPulse, GraduationCap, Film, Coins, Dog,
-  ArrowRightLeft, Users, Lock, Globe, Settings as SettingsIcon, Plus, X,
+  Calculator, ArrowRightLeft, Users, Lock, Globe, Settings as SettingsIcon, Plus, X,
   Check, Info, Calendar, LogOut, UserPlus, Banknote, Building2, Briefcase,
   Eye, EyeOff, Sparkles, Trash2, PiggyBank, KeyRound, LayoutGrid, Receipt,
   Scale, Pencil, Sun, Moon, Target, PanelLeftClose, PanelLeftOpen, FileDown,
@@ -144,7 +145,7 @@ const STR = {
     settings: "Ajustes",
     logout: "Cerrar sesión",
     income: "Ingresos",
-    expenses: "Egresos",
+    expenses: "Gastos",
     assets: "Activos",
     liabilities: "Deudas / cuotas",
     netWorth: "Patrimonio neto",
@@ -165,8 +166,8 @@ const STR = {
     cancel: "Cancelar",
     noTx: "Todavía no hay movimientos aquí.",
     delete: "Eliminar",
-    expensesByCategory: "Egresos por categoría (ciclo actual)",
-    monthlyTrend: "Ingresos vs. egresos (últimos 6 meses)",
+    expensesByCategory: "Gastos por categoría (ciclo actual)",
+    monthlyTrend: "Ingresos vs. gastos (últimos 6 meses)",
     budgetRule: "Regla de presupuesto",
     needs: "Necesidades",
     wants: "Gustos",
@@ -175,7 +176,7 @@ const STR = {
     wantsHelp: "Gastos flexibles: entretenimiento y otros no esenciales.",
     savingsHelp: "Lo que apartas para el futuro: fondo de emergencia e inversión.",
     emergencyMonths: "Meses de colchón",
-    emergencyMonthsHelp: "Cuántos meses de tus egresos quieres cubiertos por el fondo de emergencia (recomendado 3 a 6).",
+    emergencyMonthsHelp: "Cuántos meses de tus gastos quieres cubiertos por el fondo de emergencia (recomendado 3 a 6).",
     recommendedFor: "Recomendación según tu ingreso mensual",
     monthlyIncome: "Ingreso mensual",
     recommended: "recomendado",
@@ -224,8 +225,8 @@ const STR = {
     incomeTip: "Dinero que entra: salario, negocio, inversiones u otros.",
     expenseTip: "Dinero que sale: todo lo que gastas.",
     assetTip: "Lo que posees: efectivo, cuentas, inversiones y bienes.",
-    liabilityTip: "Deudas registradas como egresos; ya están incluidas en gastos.",
-    netWorthTip: "Disponible más activos registrados. Las deudas/cuotas ya se restaron como egresos. No dupliques saldos entre activos e ingresos/capital.",
+    liabilityTip: "Deudas registradas como gastos; ya están incluidas en gastos.",
+    netWorthTip: "Disponible más activos registrados. Las deudas/cuotas ya se restaron como gastos. No dupliques saldos entre activos e ingresos/capital.",
     heroSub: "Un solo lugar para ver de dónde viene tu dinero y a dónde va.",
     confirmDeleteTx: "¿Eliminar este movimiento? No se puede deshacer.",
     confirmDeleteRate: "¿Eliminar esta tasa? No se puede deshacer.",
@@ -391,8 +392,8 @@ const CATS = {
     { id: "entretenimiento", icon: Film, es: "Entretenimiento", en: "Entertainment", tipEs: "Salidas, streaming, hobbies.", tipEn: "Outings, streaming, hobbies." },
     { id: "deudas", icon: CreditCard, es: "Pago de deudas", en: "Debt payments", tipEs: "Abonos a tarjetas o préstamos.", tipEn: "Payments toward cards or loans." },
     { id: "dogs", icon: Dog, es: "Mascotas", en: "Pets", tipEs: "Alimento, veterinario, cuidados y otros gastos de tus mascotas.", tipEn: "Food, vet visits, care and other expenses for your pets." },
-    { id: "business", icon: Briefcase, es: "Business", en: "Business", tipEs: "Herramientas, servicios y otros gastos de tu negocio.", tipEn: "Tools, services and other business expenses." },
-    { id: "otro_egreso", icon: Banknote, es: "Otro egreso", en: "Other expense", tipEs: "Cualquier otro gasto.", tipEn: "Any other spending." },
+    { id: "business", icon: Briefcase, es: "Negocio", en: "Business", tipEs: "Herramientas, servicios y otros gastos de tu negocio.", tipEn: "Tools, services and other business expenses." },
+    { id: "otro_egreso", icon: Banknote, es: "Otro gasto", en: "Other expense", tipEs: "Cualquier otro gasto.", tipEn: "Any other spending." },
     { id: "retiro_capital", icon: Landmark, es: "Retiro de capital", en: "Capital withdrawal", tipEs: "Dinero que retiras de este registro.", tipEn: "Money withdrawn from this ledger." },
   ],
   activo: [
@@ -405,11 +406,11 @@ const CATS = {
     { id: "otro_activo", icon: Coins, es: "Otro activo", en: "Other asset", tipEs: "Cualquier otra cosa de valor que posees.", tipEn: "Anything else of value you own." },
   ],
   pasivo: [
-    { id: "cashea", icon: Receipt, es: "Cashea", en: "Cashea", tipEs: "Pago de una compra en cuotas; se incluye en egresos.", tipEn: "Installment purchase payment; included in outflows." },
+    { id: "cashea", icon: Receipt, es: "Cashea", en: "Cashea", tipEs: "Pago de una compra en cuotas; se incluye en gastos.", tipEn: "Installment purchase payment; included in outflows." },
     { id: "tarjeta", icon: CreditCard, es: "Tarjeta de crédito", en: "Credit card", tipEs: "Pago o cuota de una tarjeta.", tipEn: "Card payment or installment." },
     { id: "prestamo", icon: Banknote, es: "Préstamo", en: "Loan", tipEs: "Pago de un préstamo personal o de estudio.", tipEn: "Personal or student loan payment." },
     { id: "hipoteca", icon: Home, es: "Hipoteca", en: "Mortgage", tipEs: "Pago o cuota de tu vivienda.", tipEn: "Home loan payment or installment." },
-    { id: "otro_pasivo", icon: Coins, es: "Otro pasivo", en: "Other liability", tipEs: "Pago de otro compromiso; se incluye en egresos.", tipEn: "Payment of another commitment; included in outflows." },
+    { id: "otro_pasivo", icon: Coins, es: "Otro pasivo", en: "Other liability", tipEs: "Pago de otro compromiso; se incluye en gastos.", tipEn: "Payment of another commitment; included in outflows." },
   ],
 };
 const typeMeta = (C) => ({
@@ -621,7 +622,7 @@ function ToastStack({ toasts }) {
   const { C } = useThemeCtx();
   if (!toasts.length) return null;
   return (
-    <div className="fixed z-[100] bottom-5 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2 pointer-events-none px-4 w-full" role="status" aria-live="polite">
+    <div className="fixed z-[100] quanto-toast bottom-5 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2 pointer-events-none px-4 w-full" role="status" aria-live="polite">
       {toasts.map((t) => (
         <div key={t.id} className="px-4 py-2.5 rounded-full text-sm shadow-xl flex items-center gap-2"
           style={{ background: C.bg === DARK.bg ? "#1C1F14" : "#20220F", color: "#F5F5F0", border: `1px solid ${C.border}`, animation: "toastIn 0.2s ease-out", ...body }}>
@@ -770,7 +771,7 @@ function Gate({ lang, setLang, householdExists, loading, onCreate, onJoin, error
 /* ---------------------------------------------------------------------- */
 /*  Add transaction modal                                                   */
 /* ---------------------------------------------------------------------- */
-function AddModal({ labelCatalog={},lang, type: initialType, goals=[], config, members, currentUser, rates, editing, initialDate, onClose, onSave, onImportRates, onDelete, onDeleteOccurrence, occurrenceDate, onDuplicate, isCopy, onEditSeries }) {
+function AddModal({ quickStart=false, labelCatalog={},lang, type: initialType, goals=[], config, members, currentUser, rates, editing, initialDate, onClose, onSave, onImportRates, onDelete, onDeleteOccurrence, occurrenceDate, onDuplicate, isCopy, onEditSeries }) {
   const C = useC();
   const t = (k) => STR[lang][k];
   const [saving,setSaving]=useState(false),[saveError,setSaveError]=useState(''),[receiptBusy,setReceiptBusy]=useState(false);
@@ -784,7 +785,12 @@ function AddModal({ labelCatalog={},lang, type: initialType, goals=[], config, m
   const [desc, setDesc] = useState(editing?.desc || "");
   const [date, setDate] = useState(editing ? (editing.date || "") : (initialDate ?? todayISO()));
   const [currency, setCurrency] = useState(editing?.currency || (config.isVenezuela ? "USD" : config.currency.code));
-  const [amount, setAmount] = useState(editing ? String(editing.amount) : "");
+  const [amountText,setAmountText]=useState(()=>editing?String(editing.amount).replace('.',lang==='es'?',':'.'):'');
+  const amount=editing && amountText===String(editing.amount).replace('.',lang==='es'?',':'.')?editing.amount:parseMoney(amountText,lang);
+  const [quick,setQuick]=useState(quickStart);
+  const [chosen,setChosen]=useState(false);
+  const fullForm=()=>{setQuick(false);setStep(0);modalBody.current?.scrollTo({top:0})};
+  const fmt=value=>displayMoney(value,lang);
   const [rate, setRate] = useState(editing?.rate ? String(editing.rate) : "");
   const [ownerId, setOwnerId] = useState(editing?.ownerId || currentUser.id);
   const [isPrivate, setIsPrivate] = useState(editing?.private || false);
@@ -811,7 +817,7 @@ function AddModal({ labelCatalog={},lang, type: initialType, goals=[], config, m
 
   const validSettlement=!editing?.cashea||!settlement.paid||(settlement.date&&settlement.date<=todayISO()&&settlement.date>=editing.cashea.purchaseDate&&Number.isFinite(settlement.effectiveRate)&&settlement.effectiveRate>0);
   const canSave=!saving&&!receiptBusy&&(splitCashea?!!casheaPreview:validOrdinary&&validSettlement)&&(!editing?.seriesId||!!date);
-  const [step,setStep]=useState(editing?3:0);const stepHeading=useRef(null),modalBody=useRef(null);
+  const [step,setStep]=useState(editing?3:quickStart?1:0);const stepHeading=useRef(null),modalBody=useRef(null);
   useEffect(()=>{modalBody.current?.scrollTo({top:0});stepHeading.current?.focus();},[step]);
   const steps=lang==='es'?['Concepto','Monto y fecha','Opcionales','Revisar']:['Details','Amount and date','Optional','Review'];
   const reviewCategory=[...CATS.egreso,...(CATS[type]||[])].find(c=>c.id===purchaseCategory)?.[lang==='es'?'es':'en']||purchaseCategory;
@@ -836,7 +842,7 @@ function AddModal({ labelCatalog={},lang, type: initialType, goals=[], config, m
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: "#05090F99",zIndex:100 }} onClick={saving?undefined:onClose}>
-      <div onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" ref={modalBody} aria-labelledby="tx-dialog-title" className="quanto-transaction-modal w-full max-w-md rounded-2xl p-5 max-h-[90vh] overflow-y-auto" style={{ background: C.bg === DARK.bg ? "#15170F" : "#FFFFFF", border: `1px solid ${C.border}`, ...body }}>
+      <div onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" ref={modalBody} aria-labelledby="tx-dialog-title" className="quanto-transaction-modal w-full max-w-md rounded-2xl p-5 max-h-[90vh] overflow-y-auto" style={{ '--modal-surface': C.bg===DARK.bg?'#15170F':'#FFFFFF', background: C.bg === DARK.bg ? "#15170F" : "#FFFFFF", border: `1px solid ${C.border}`, ...body }}>
         <fieldset disabled={saving}>
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-2">
@@ -846,7 +852,7 @@ function AddModal({ labelCatalog={},lang, type: initialType, goals=[], config, m
           <button onClick={onClose} aria-label={t("closeDialog")} className="p-1.5 -m-1.5 rounded-lg hover:bg-black/5"><X size={18} style={{ color: C.muted }} /></button>
         </div>
 
-        <div className="quanto-tx-progress"><p className="quanto-step-count">{lang==='es'?'Paso':'Step'} {step+1} {lang==='es'?'de':'of'} 4 · {steps[step]}</p><progress max="4" value={step+1} aria-label={lang==='es'?'Progreso del movimiento':'Transaction progress'}/><h4 ref={stepHeading} tabIndex={-1}>{steps[step]}</h4></div>
+        {!quick && <div className="quanto-tx-progress"><p className="quanto-step-count">{lang==='es'?'Paso':'Step'} {step+1} {lang==='es'?'de':'of'} 4 · {steps[step]}</p><progress max="4" value={step+1} aria-label={lang==='es'?'Progreso del movimiento':'Transaction progress'}/><h4 ref={stepHeading} tabIndex={-1}>{steps[step]}</h4></div>}
         <section hidden={step!==0} aria-label={steps[0]}>
         <label htmlFor="tx-kind" className="text-xs" style={{color:C.muted}}>{lang==='es'?'Tipo de movimiento':'Transaction type'}</label><select id="tx-kind" disabled={!!editing?.cashea} className="w-full mt-1.5 mb-4 px-3 py-2 rounded-lg" style={{background:C.bgSoft,color:C.text,border:`1px solid ${C.border}`}} value={capitalMode?'capital':savingsMode?'ahorro':type} onChange={e=>{const capital=e.target.value==='capital',saving=e.target.value==='ahorro',next=capital?'ingreso':saving?'activo':e.target.value,list=capital?CATS.ingreso.filter(c=>c.id==='aporte_capital'):saving?CATS.activo.filter(c=>SAVINGS_CATS.includes(c.id)):CATS[next];setType(next);setCapitalMode(capital);setSavingsMode(saving);setCatId(list[0].id);setTagRaw(saving?'ahorro':suggestTag(next,list[0].id));setTagTouched(false);}}>{[['ingreso','Ingreso','Income'],['egreso','Gasto','Expense'],['ahorro','Ahorro','Savings'],['activo','Activo','Asset'],['pasivo','Deuda / cuota (egreso)','Debt / installment (outflow)'],['capital','Capital (aporte)','Capital contribution']].map(([value,es,en])=><option key={value} value={value}>{lang==='es'?es:en}</option>)}</select>
         {type==='activo'&&(savingsMode||tag==='ahorro'||SAVINGS_CATS.includes(catId))&&goals.length>0&&<label className="quanto-goal-selector">{lang==='es'?'Meta de ahorro':'Savings goal'}<select value={extra.goalId??(goals[0]?.id||'')} onChange={e=>setExtra({...extra,goalId:e.target.value})}><option value="none">{lang==='es'?'Sin meta':'No goal'}</option>{goals.length>1&&<option value="">{lang==='es'?'Selecciona una meta':'Choose a goal'}</option>}{goals.map(g=><option key={g.id} value={g.id}>{g.name}</option>)}</select></label>}
@@ -870,7 +876,15 @@ function AddModal({ labelCatalog={},lang, type: initialType, goals=[], config, m
           className="w-full mt-1.5 mb-3 px-3 py-2 rounded-lg text-sm outline-none" style={{ background: C.bgSoft, color: C.text, border: `1px solid ${C.border}` }} />
 
         </section><section hidden={step!==1} aria-label={steps[1]}>
-        <div className="grid grid-cols-2 gap-2 mb-3">
+        {quick && <label className="block mb-3 text-sm">{t('category')}
+          <select className="w-full mt-1 rounded-lg p-2" value={chosen?catId:''}
+            style={{background:C.bgSoft,color:C.text,border:'1px solid '+C.border}}
+            onChange={e=>{setChosen(true);setCatId(e.target.value)}}>
+            <option disabled value="">{lang==='es'?'Elige una categoría':'Choose a category'}</option>
+            {cats.filter(c=>!['aporte_capital','retiro_capital','deudas','cashea'].includes(c.id)).map(c=><option key={c.id} value={c.id}>{c[lang]}</option>)}
+          </select>
+        </label>}
+        <div hidden={quick} className={quick?'':'grid grid-cols-2 gap-2 mb-3'}>
           <div>
             <label htmlFor="tx-date" className="text-xs" style={{ color: C.muted }}>{t("date")}</label>
             <input aria-describedby="tx-date-help" type="date" id="tx-date" value={date} onChange={(e) => setDate(e.target.value)}
@@ -897,18 +911,23 @@ function AddModal({ labelCatalog={},lang, type: initialType, goals=[], config, m
               </select>
             </div>
           )}
-          <div className={config.isVenezuela ? "col-span-1" : ""}>
+          <div className={config.isVenezuela ? "col-span-2" : ""}>
             <label htmlFor="tx-amount" className="text-xs" style={{ color: C.muted }}>{splitCashea?(lang==='es'?'Total de la compra (USD)':"Purchase total (USD)"):t("amountInCurrency")} {!config.isVenezuela && `(${config.currency.symbol})`}</label>
-            <input type="number" min="0" step="0.01" id="tx-amount" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0.00"
+            <input type="text" inputMode="decimal" id="tx-amount" value={amountText} onChange={e=>setAmountText(e.target.value)} placeholder={lang==='es'?'0,00':'0.00'}
               className="w-full mt-1.5 px-3 py-2 rounded-lg text-sm outline-none" style={{ background: C.bgSoft, color: C.text, border: `1px solid ${C.border}`, ...mono }} />
+            {amountText && !(amount>0) && <p role="alert" style={{color:C.red}} className="text-xs mt-1">{lang==='es'?'Usa un monto positivo, por ejemplo 1.000,50':'Enter a positive amount, e.g. 1,000.50'}</p>}
           </div>
         </div>
-        {config.isVenezuela&&currency==='BS'&&<><TransactionRate date={date} rates={rates} editing={editing} onChange={handleRateSelection} onHistory={onImportRates} lang={lang}/>{Number(rate)>0&&Number(amount)>0&&<p className="text-sm my-3" style={{color:C.text}}>{lang==='es'?'Equivalente antes de comisiones:':'Equivalent before fees:'} <strong>{(Number(amount)/Number(rate)).toFixed(2)} USD</strong>{extra.rateReference&&extra.rateReference!=='USD'&&Number(extra.referenceRate)>0&&<> · {(Number(amount)/Number(extra.referenceRate)).toFixed(2)} {extra.rateReference}</>}</p>}</>}
+        {config.isVenezuela&&currency==='BS'&&<><TransactionRate date={date} rates={rates} editing={editing} onChange={handleRateSelection} onHistory={onImportRates} lang={lang}/>{Number(rate)>0&&Number(amount)>0&&<p className="text-sm my-3" style={{color:C.text}}>{lang==='es'?'Equivalente antes de comisiones:':'Equivalent before fees:'} <strong>{fmt(amount/Number(rate))} USD</strong>{extra.rateReference&&extra.rateReference!=='USD'&&Number(extra.referenceRate)>0&&<> · {fmt(amount/Number(extra.referenceRate))} {extra.rateReference}</>}</p>}</>}
 
-        <PaymentMethod available={enabledMethods(config)} value={extra.paymentMethod||''} disabled={!!extra.cashea} onChange={paymentMethod=>setExtra(previous=>({...previous,paymentMethod}))} lang={lang}/>
+        <PaymentMethod available={enabledMethods(config)} value={extra.paymentMethod||''} disabled={!!extra.cashea} onChange={paymentMethod=>{setExtra(previous=>({...previous,paymentMethod}));if(quick&&paymentMethod?.toLowerCase()==='cashea'){setQuick(false);if(!chosen)setStep(0)}}} lang={lang}/>
         {splitCashea&&<CasheaFields value={casheaPlan} onChange={setCasheaPlan} total={amount} date={date} rates={rates} lang={lang}/>}
         {editing?.cashea&&<CasheaSettlement tx={{...editing,...extra,amount:Number(amount),type}} rates={rates} value={settlement} onChange={setSettlement} lang={lang}/>}
-        {!validPayment&&<Help>{lang==='es'?'Indica un monto mayor que cero. Si usas bolívares, selecciona una tasa válida. Para Cashea, completa la inicial y las cuotas.':'Enter an amount above zero. For bolívares, select a valid rate. For Cashea, complete the down payment and installments.'}</Help>}
+        {quick && <div className="mt-4 text-sm">
+          <p>{lang==='es'?'Hoy':'Today'} · {displayDate(date,lang)} · {currentUser.name}</p>
+          <button type="button" onClick={fullForm} className="underline py-3">{lang==='es'?'Cambiar fecha o ver más opciones':'Change date or view more options'}</button>
+        </div>}
+        {!quick&&!validPayment&&<Help>{lang==='es'?'Indica un monto mayor que cero. Si usas bolívares, selecciona una tasa válida. Para Cashea, completa la inicial y las cuotas.':'Enter an amount above zero. For bolívares, select a valid rate. For Cashea, complete the down payment and installments.'}</Help>}
         </section><section hidden={step!==2} aria-label={steps[2]}><p className="quanto-step-help">{lang==='es'?'Agrega solo lo que necesites. Puedes continuar sin completar estos detalles.':'Add only what you need. You can continue without these details.'}</p>
         {showTags && !savingsMode && (
           <div className="mb-4">
@@ -936,7 +955,7 @@ function AddModal({ labelCatalog={},lang, type: initialType, goals=[], config, m
         <details className="quanto-tx-advanced"><summary>{lang==='es'?'Repetición, comisiones y color':'Repeat, fees and color'}</summary><ExtraFields availableMethods={enabledMethods(config)} hidePayment type={type} value={extra} setValue={setExtra} rates={rates} venezuela={config.isVenezuela} lang={lang} installmentPlan={splitCashea}/></details>
         {isDebtOrCashea({...extra,type,catId})&&!editing?.cashea&&<label className="flex gap-2 mb-4"><input type="checkbox" checked={!!extra.debtPaid} onChange={e=>setExtra({...extra,debtPaid:e.target.checked})}/>{lang==='es'?'Ya pagué esta deuda / cuota':'I have paid this debt / installment'}</label>}
         </section><section hidden={step!==3} aria-label={steps[3]}>
-        <dl className="quanto-review"><dt>{lang==='es'?'Movimiento':'Transaction'}</dt><dd>{desc||reviewCategory}{desc&&` · ${reviewCategory}`}</dd><dt>{lang==='es'?'Monto':'Amount'}</dt><dd>{Number(amount||0).toFixed(2)} {currency}{splitCashea&&` · ${lang==='es'?'Compra Cashea':'Cashea purchase'}`}</dd>{!splitCashea&&<><dt>{lang==='es'?'Total con comisiones':'Total with fees'}</dt><dd>{transactionValue({type,amount:Number(amount||0),feeFixed:extra.feeFixed,feePercent:extra.feePercent,currency,rate:Number(rate)},false).toFixed(2)} {currency}</dd></>}<dt>{lang==='es'?'Fecha':'Date'}</dt><dd>{(editing?.cashea&&settlement.paid?settlement.date:date)||(lang==='es'?'Pendiente de fecha':'Unscheduled')}</dd><dt>{lang==='es'?'Método de pago':'Payment method'}</dt><dd>{extra.paymentMethod||(lang==='es'?'Sin especificar':'Not specified')}</dd><dt>{lang==='es'?'Etiquetas':'Labels'}</dt><dd>{normalizeLabels(extra.labels).join(' / ')||(lang==='es'?'Sin etiquetas':'No labels')}</dd><dt>{lang==='es'?'Factura':'Receipt'}</dt><dd>{extra.receiptId||extra.receiptDraft?(lang==='es'?'Adjunta':'Attached'):(lang==='es'?'Sin adjunto':'No attachment')}</dd></dl>
+        <dl className="quanto-review"><dt>{lang==='es'?'Movimiento':'Transaction'}</dt><dd>{desc||reviewCategory}{desc&&` · ${reviewCategory}`}</dd><dt>{lang==='es'?'Monto':'Amount'}</dt><dd>{fmt(amount)} {currency}{splitCashea&&` · ${lang==='es'?'Compra Cashea':'Cashea purchase'}`}</dd>{!splitCashea&&<><dt>{lang==='es'?'Total con comisiones':'Total with fees'}</dt><dd>{fmt(transactionValue({type,amount:Number(amount||0),feeFixed:extra.feeFixed,feePercent:extra.feePercent,currency,rate:Number(rate)},false))} {currency}</dd></>}<dt>{lang==='es'?'Fecha':'Date'}</dt><dd>{displayDate(editing?.cashea&&settlement.paid?settlement.date:date,lang)||(lang==='es'?'Pendiente de fecha':'Unscheduled')}</dd><dt>{lang==='es'?'Método de pago':'Payment method'}</dt><dd>{extra.paymentMethod||(lang==='es'?'Sin especificar':'Not specified')}</dd><dt>{lang==='es'?'Etiquetas':'Labels'}</dt><dd>{normalizeLabels(extra.labels).join(' / ')||(lang==='es'?'Sin etiquetas':'No labels')}</dd><dt>{lang==='es'?'Factura':'Receipt'}</dt><dd>{extra.receiptId||extra.receiptDraft?(lang==='es'?'Adjunta':'Attached'):(lang==='es'?'Sin adjunto':'No attachment')}</dd></dl>
         {splitCashea&&casheaPreview&&<p>{lang==='es'?'Se crearán':'Will create'} {casheaPreview.payments.length} {lang==='es'?'movimientos: la inicial (si corresponde) y las cuotas.':'transactions: down payment (if any) and installments.'}</p>}
         <button type="button" className="quanto-review-edit" onClick={()=>setStep(0)}>{lang==='es'?'Editar datos':'Edit details'}</button>
         {isCopy&&<p className="text-xs mb-4" style={{color:C.muted}}>{lang==='es'?'Copia independiente. Ajusta la fecha y guarda para agregarla; no repite la serie ni el plan Cashea.':'Independent copy. Adjust the date and save to add it; it does not repeat the series or Cashea plan.'}</p>}
@@ -951,7 +970,7 @@ function AddModal({ labelCatalog={},lang, type: initialType, goals=[], config, m
         </section>
         {saveError&&<p role="alert" data-receipt-error>{saveError}</p>}
         {step===2&&!canSave&&!receiptBusy&&<p role="alert">{lang==='es'?'Revisa las comisiones y la repetición antes de continuar. Los pagos recurrentes necesitan fecha y una frecuencia válida.':'Check fees and recurrence before continuing. Recurring payments need a date and valid frequency.'}</p>}
-        <div className="quanto-guided-footer"><Btn variant="ghost" onClick={step===0?onClose:()=>setStep(step-1)}>{step===0?t('cancel'):(lang==='es'?'Atrás':'Back')}</Btn>{step<3?<Btn onClick={()=>setStep(step+1)} disabled={receiptBusy||(step===1&&!validPayment)||(step===2&&!canSave)}>{lang==='es'?'Continuar':'Continue'}</Btn>:<Btn onClick={save} disabled={!canSave}>{saving?(lang==='es'?'Guardando…':'Saving…'):t('save')}</Btn>}</div>
+        <div className="quanto-guided-footer"><Btn variant="ghost" onClick={quick||step===0?onClose:()=>setStep(step-1)}>{quick||step===0?t('cancel'):(lang==='es'?'Atrás':'Back')}</Btn>{!quick&&step<3?<Btn onClick={()=>setStep(step+1)} disabled={receiptBusy||(step===1&&!validPayment)||(step===2&&!canSave)}>{lang==='es'?'Continuar':'Continue'}</Btn>:<Btn onClick={save} disabled={!canSave||(quick&&!chosen)}>{saving?(lang==='es'?'Guardando…':'Saving…'):t('save')}</Btn>}</div>
         </fieldset>
       </div>
     </div>
@@ -971,6 +990,7 @@ function Dashboard({ lang, setLang, config, saveConfig, records, saveRecords, cu
   const TAG_META = tagMeta(C);
   const t = (k) => STR[lang][k];
   const showToast = useToast();
+  const [calculatorOpen, setCalculatorOpen] = useState(false);
   const [tab, setTab] = useState("overview");
   useEffect(()=>{window.scrollTo({top:0,behavior:'instant'});},[tab]);
   const [calendarRequest,setCalendarRequest]=useState(null);
@@ -983,6 +1003,11 @@ function Dashboard({ lang, setLang, config, saveConfig, records, saveRecords, cu
   const [sidebarCollapsed,setSidebarCollapsed]=useState(()=>{try{return localStorage.getItem('quanto:sidebar-collapsed')==='true';}catch{return false;}});
   const [includePendingBalance,setIncludePendingBalance]=useState(false);
   const [modalType, setModalType] = useState(null);
+  const [quickStart,setQuickStart]=useState(false);
+  const startQuick=kind=>{
+    setEditingTx(null);setInitialDate(undefined);setCalendarOccurrence(null);
+    setQuickStart(true);setModalType(kind);
+  };
   const [editingTx, setEditingTx] = useState(null);
   const [initialDate,setInitialDate]=useState(undefined);
   const [search, setSearch] = useState("");
@@ -1073,7 +1098,16 @@ function Dashboard({ lang, setLang, config, saveConfig, records, saveRecords, cu
   const memberOf = (id) => config.members.find((m) => m.id === id);
   const currSym = config.isVenezuela ? "$" : config.currency.symbol;
 
-  const money = (v) => `${currSym}${fmt(v)}`;
+  const fmt=value=>displayMoney(value,lang);
+  const money=v=>(v<0?'-':'')+currSym+fmt(Math.abs(v));
+  const today=todayISO();
+  const upcoming=useMemo(()=>{
+    const limit=new Date(today+'T12:00:00');
+    limit.setDate(limit.getDate()+31);
+    return expandTransactions(allVisible,today,iso(limit),records.exceptions||{})
+      .filter(tx=>isExpense(tx)&&tx.date>today&&!tx.debtPaid&&!tx.casheaSettlement)
+      .sort((a,b)=>a.date.localeCompare(b.date)).slice(0,3);
+  },[allVisible,records.exceptions,today]);
 
   const NAV = [
     { id: "overview", label: t("overview"), icon: LayoutGrid },
@@ -1129,7 +1163,7 @@ function Dashboard({ lang, setLang, config, saveConfig, records, saveRecords, cu
         <header className="quanto-account-toolbar" aria-label={lang==='es'?'Cuenta y preferencias':'Account and preferences'}>
           <div className="quanto-mobile-brand md:hidden"><Logo height={28}/></div>
           <div className="quanto-account-profile"><Avatar m={me} size={24}/><span>{me.name}</span></div>
-          {config.isVenezuela&&<div className="quanto-banner-rates">{bannerRates.map(({code,reference})=><button type="button" key={code} onClick={()=>setTab('rates')} title={reference?`${reference.name||code} · ${reference.date}`:(lang==='es'?'Agregar tasa':'Add rate')}><strong>{code}</strong> {reference?`${fmt(reference.rate)} Bs`:(lang==='es'?'Sin tasa':'No rate')}<small>{reference?.date}</small></button>)}</div>}
+          {config.isVenezuela&&<div className="quanto-banner-rates">{bannerRates.map(({code,reference})=><button type="button" key={code} onClick={()=>setTab('rates')} title={reference?`${reference.name||code} · ${reference.date}`:(lang==='es'?'Agregar tasa':'Add rate')}><strong>{code}</strong> {reference?`${fmt(reference.rate)} Bs`:(lang==='es'?'Sin tasa':'No rate')}<small>{displayDate(reference?.date,lang)}</small></button>)}</div>}
           <div className="quanto-account-actions"><button onClick={()=>setTab("settings")} aria-label={lang==='es'?'Configurar moneda y Modo Venezuela':'Configure currency and Venezuela mode'}><ArrowRightLeft size={16}/><span>{config.isVenezuela?'USD + Bs':config.currency.code}</span></button><LocalReminders records={records} config={config} uid={window.storage?.uid||currentUser.id} currentUserId={currentUser.id} lang={lang} onCalendar={openReminderDay} onSettings={()=>setTab("settings")}/><button onClick={()=>setLang(lang==='es'?'en':'es')} aria-label={lang==='es'?'Switch to English':'Cambiar a español'}><Globe size={16}/>{lang==='es'?'EN':'ES'}</button><button onClick={()=>setTheme(theme==='dark'?'light':'dark')} aria-label={lang==='es'?'Cambiar tema':'Change theme'}>{theme==='dark'?<Sun size={16}/>:<Moon size={16}/>}<span>{theme==='dark'?t('light'):t('dark')}</span></button><button onClick={onLogout}><LogOut size={16}/><span>{t('logout')}</span></button></div>
         </header>
         <MobileNav items={NAV} active={tab} onChange={setTab} lang={lang} C={C}/>
@@ -1140,15 +1174,66 @@ function Dashboard({ lang, setLang, config, saveConfig, records, saveRecords, cu
         {tab === "overview" && (
           <div className="space-y-6">
             <div>
-              <h1 className="text-2xl font-semibold" style={{ ...display, color: C.text }}>{t("overview")}</h1>
-              <p className="text-sm mt-1" style={{ color: C.muted }}>{t("heroSub")}</p>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h1 className="text-2xl font-semibold" style={{ ...display, color: C.text }}>{t("overview")}</h1>
+                {config.isVenezuela && (
+                  <Btn variant="ghost" className="inline-flex items-center gap-2 min-h-[44px]"
+                    aria-expanded={calculatorOpen} aria-controls="home-bcv"
+                    onClick={()=>setCalculatorOpen(open=>!open)}>
+                    {calculatorOpen ? <X size={18} aria-hidden="true"/> : <Calculator size={18} color={C.teal} aria-hidden="true"/>}
+                    {calculatorOpen
+                      ? (lang==='es'?'Cerrar calculadora':'Close calculator')
+                      : (lang==='es'?'Calculadora BCV':'BCV calculator')}
+                  </Btn>
+                )}
+              </div>
+              {allVisible.length===0 && <p className="mt-2 text-sm">{lang==='es'?'Empieza con un ingreso o gasto. Para programar un pago, elige una fecha en el calendario.':'Start with income or an expense. Schedule payments by choosing a calendar date.'}</p>}
+              {config.isVenezuela && (
+                <div id="home-bcv" hidden={!calculatorOpen} className="mt-4">
+                  {calculatorOpen && <CustomRates calculatorOnly lang={lang}/>}
+                </div>
+              )}
             </div>
 
-            {allVisible.length===0&&<section className="quanto-start-guide"><h2>{lang==='es'?'Empieza con tu primer movimiento':'Start with your first transaction'}</h2><Help>{lang==='es'?'Registra un ingreso y agrega tus gastos o cuotas al calendario para ver cuánto te queda. Puedes ajustar tu moneda y ciclo en Ajustes.':'Record income and add expenses or installments to the calendar to see what remains. You can change currency and pay cycle in Settings.'}</Help><button type="button" onClick={()=>{setEditingTx(null);setModalType('ingreso');}}>{lang==='es'?'Registrar ingreso':'Record income'}</button><button type="button" onClick={()=>setTab('calendar')}>{lang==='es'?'Abrir calendario':'Open calendar'}</button></section>}
+            <div className="quanto-home-actions grid grid-cols-2 gap-3">
+              <Btn onClick={()=>startQuick('ingreso')}>{lang==='es'?'+ Ingreso':'+ Income'}</Btn>
+              <Btn variant="ghost" onClick={()=>startQuick('egreso')}>{lang==='es'?'+ Gasto':'+ Expense'}</Btn>
+            </div>
+            <Card tone="ingreso">
+              <div className="flex items-center justify-between gap-4">
+                <div>
+                  <h2 className="text-sm font-medium" style={{color:C.text}}>{lang==='es'?(includePendingBalance?'Saldo proyectado al cierre':'Saldo disponible'):(includePendingBalance?'Projected closing balance':'Available balance')}</h2>
+                  <p className="text-3xl font-semibold mt-2" style={{...display,color:available.balance >= 0 ? C.teal : C.red}}>{money(available.balance)}</p>
+                  {config.isVenezuela && latestRate>0 && <p className="mt-1 text-sm">≈ {fmt(available.balance*latestRate)} Bs</p>}
+                </div>
+                <Wallet size={28} style={{color:C.muted}} />
+              </div>
+              <label className="quanto-balance-pending"><input type="checkbox" checked={includePendingBalance} onChange={e=>setIncludePendingBalance(e.target.checked)}/>{lang==='es'?'Incluir programados hasta el cierre del ciclo':'Include scheduled through cycle end'} <span>{includePendingBalance?cycleLast:''}</span></label>
+              <div className="grid sm:grid-cols-2 gap-3 mt-4 text-sm" style={{color:C.muted}}>
+                <p>{lang === "es" ? "Ingresos acumulados" : "Accumulated income"}: <strong style={{color:C.teal}}>{money(available.income)}</strong></p>
+                <p>{lang === "es" ? "Gastos acumulados" : "Accumulated expenses"}: <strong style={{color:C.red}}>{money(available.expenses)}</strong></p>
+              </div>
+              <Help>{lang === "es" ? "Entradas menos gastos (incluidas deudas/cuotas y comisiones) y ahorro apartado hasta hoy. Conserva lo que queda de meses anteriores; no se reinicia al cambiar de mes o ciclo. Con la casilla se incluyen los programados hasta el cierre del ciclo mostrado. Sin fecha se excluyen." : "Inflows minus outflows (including debt/installments and fees) and savings set aside through today. Carries forward previous months without resetting each month or pay cycle. The checkbox adds scheduled entries through the displayed cycle end. Undated entries are excluded."}</Help>
+            </Card>
+            <Card>
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="font-semibold">{lang==='es'?'Próximos pagos':'Upcoming payments'}</h2>
+                <button className="text-sm underline py-2" onClick={()=>setTab('calendar')}>{lang==='es'?'Calendario':'Calendar'}</button>
+              </div>
+              <p className="text-sm" style={{color:C.muted}}>{upcoming.length?(lang==='es'?'Próximos 30 días':'Next 30 days'):(lang==='es'?'Sin pagos programados en los próximos 30 días.':'No payments scheduled in the next 30 days.')}</p>
+              {upcoming.map(tx=>{
+                const category=[...CATS.egreso,...CATS.pasivo].find(c=>c.id===spendingCategory(tx));
+                return <button key={tx.id} onClick={()=>openReminderDay(tx.date)}
+                  className="flex text-left items-center justify-between gap-3 py-3 w-full" style={{borderBottom:'1px solid '+C.border}}>
+                  <span className="min-w-0 break-words">{tx.desc||category?.[lang]||t('expenses')}<small className="block">{displayDate(tx.date,lang)}</small></span>
+                  <strong>{money(toUSD(tx))}</strong>
+                </button>;
+              })}
+            </Card>
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
               {[
-                { key: "ingreso", label: t("income"), tip: t("incomeTip"), val: monthTotals.ingreso, sub: `${cycle.start} → ${cycleLast}` },
-                { key: "egreso", label: t("expenses"), tip: t("expenseTip"), val: monthTotals.egreso, sub: `${cycle.start} → ${cycleLast}` },
+                { key: "ingreso", label: t("income"), tip: t("incomeTip"), val: monthTotals.ingreso, sub: `${displayDate(cycle.start,lang)} → ${displayDate(cycleLast,lang)}` },
+                { key: "egreso", label: t("expenses"), tip: t("expenseTip"), val: monthTotals.egreso, sub: `${displayDate(cycle.start,lang)} → ${displayDate(cycleLast,lang)}` },
                 { key: "activo", label: t("assets"), tip: t("assetTip"), val: totals.activo, sub: t("total") },
                 { key: "pasivo", label: t("liabilities"), tip: t("liabilityTip"), val: totals.pasivo, sub: t("total") },
               ].map((card) => {
@@ -1172,23 +1257,6 @@ function Dashboard({ lang, setLang, config, saveConfig, records, saveRecords, cu
               })}
             </div>
 
-            <div className="quanto-position-grid">
-            <Card tone="ingreso">
-              <div className="flex items-center justify-between gap-4">
-                <div>
-                  <h2 className="text-sm font-medium" style={{color:C.text}}>{lang==='es'?(includePendingBalance?'Saldo proyectado al cierre':'Saldo disponible'):(includePendingBalance?'Projected closing balance':'Available balance')}</h2>
-                  <p className="text-3xl font-semibold mt-2" style={{...display,color:available.balance >= 0 ? C.teal : C.red}}>{money(available.balance)}</p>
-                </div>
-                <Wallet size={28} style={{color:C.muted}} />
-              </div>
-              <label className="quanto-balance-pending"><input type="checkbox" checked={includePendingBalance} onChange={e=>setIncludePendingBalance(e.target.checked)}/>{lang==='es'?'Incluir programados hasta el cierre del ciclo':'Include scheduled through cycle end'} <span>{includePendingBalance?cycleLast:''}</span></label>
-              <div className="grid sm:grid-cols-2 gap-3 mt-4 text-sm" style={{color:C.muted}}>
-                <p>{lang === "es" ? "Ingresos acumulados" : "Accumulated income"}: <strong style={{color:C.teal}}>{money(available.income)}</strong></p>
-                <p>{lang === "es" ? "Gastos acumulados" : "Accumulated expenses"}: <strong style={{color:C.red}}>{money(available.expenses)}</strong></p>
-              </div>
-              <Help>{lang === "es" ? "Entradas menos egresos (incluidas deudas/cuotas y comisiones) y ahorro apartado hasta hoy. Conserva lo que queda de meses anteriores; no se reinicia al cambiar de mes o ciclo. Con la casilla se incluyen los programados hasta el cierre del ciclo mostrado. Sin fecha se excluyen." : "Inflows minus outflows (including debt/installments and fees) and savings set aside through today. Carries forward previous months without resetting each month or pay cycle. The checkbox adds scheduled entries through the displayed cycle end. Undated entries are excluded."}</Help>
-            </Card>
-
             <Card>
               <div className="flex items-center justify-between">
                 <div>
@@ -1199,7 +1267,20 @@ function Dashboard({ lang, setLang, config, saveConfig, records, saveRecords, cu
               </div><dl className="quanto-networth-parts"><dt>{lang==='es'?'Efectivo hasta hoy':'Cash through today'}</dt><dd>{money(positionSummary(visibleTx,config.isVenezuela).cash)}</dd><dt>{lang==='es'?'Activos registrados':'Recorded assets'}</dt><dd>{money(totals.activo)}</dd></dl>
             </Card>
 
-            </div>
+
+            {visibleTx.length>0 && <Card>
+              <div className="flex justify-between gap-2 items-center">
+                <h2 className="font-semibold">{lang==='es'?'Últimos movimientos':'Recent transactions'}</h2>
+                <button className="underline py-2 text-sm" onClick={()=>setTab('transactions')}>{lang==='es'?'Ver todos':'View all'}</button>
+              </div>
+              {[...visibleTx].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,3).map(tx=>{
+                const category=CATS[tx.type]?.find(c=>c.id===tx.catId);
+                return <button key={tx.id} onClick={()=>openTx(tx)} className="flex items-center justify-between gap-3 text-left w-full py-3" style={{borderBottom:'1px solid '+C.border}}>
+                  <span className="min-w-0 break-words">{tx.desc||category?.[lang]||t('transactions')}<small className="block">{displayDate(tx.date,lang)}</small></span>
+                  <strong>{money(isExpense(tx)?-toUSD(tx):toUSD(tx))}</strong>
+                </button>;
+              })}
+            </Card>}
             <Card><LabelSpending transactions={allVisible} exceptions={records.exceptions||{}} bounds={cycle} cycleDay={config} venezuela={config.isVenezuela} lang={lang} categories={CATS.egreso} C={C} money={money}/></Card>
             <div className="grid md:grid-cols-2 gap-4">
               <Card>
@@ -1248,7 +1329,7 @@ function Dashboard({ lang, setLang, config, saveConfig, records, saveRecords, cu
               <h1 className="text-2xl font-semibold" style={{ ...display, color: C.text }}>{t("transactions")}</h1>
               <Btn onClick={() => { setModalType("egreso"); setEditingTx(null); }}><Plus size={14} className="inline -mt-0.5 mr-1" />{t("addMovement")}</Btn>
             </div>
-            <details className="quanto-ledger-filters"><summary>{lang==='es'?'Filtrar y ordenar movimientos':'Filter and sort transactions'}</summary>            <label className="quanto-search-field block text-sm">{lang === "es" ? "Buscar movimientos" : "Search transactions"}<input placeholder={lang==='es'?'Ej. mercado, Mascotas, Business o Zelle':'e.g. groceries, Pets, Business or Zelle'} type="search" value={search} onChange={e=>setSearch(e.target.value)} className="block w-full p-3 mt-2 rounded-lg border bg-transparent" /></label>
+            <details className="quanto-ledger-filters"><summary>{lang==='es'?'Filtrar y ordenar movimientos':'Filter and sort transactions'}</summary>            <label className="quanto-search-field block text-sm">{lang === "es" ? "Buscar movimientos" : "Search transactions"}<input placeholder={lang==='es'?'Ej. mercado, mascotas, negocio o Zelle':'e.g. groceries, Pets, Business or Zelle'} type="search" value={search} onChange={e=>setSearch(e.target.value)} className="block w-full p-3 mt-2 rounded-lg border bg-transparent" /></label>
 <div className="quanto-filter-grid"><label>{lang==='es'?'Mes de los movimientos':'Transaction month'}<input type="month" value={listMonth} onChange={e=>e.target.value&&setListMonth(e.target.value)}/></label><label>{lang==='es'?'Tipo de movimiento':'Transaction type'}<select value={txFilter} onChange={e=>setTxFilter(e.target.value)}>{[['all','Todos','All'],['ingreso','Ingresos','Income'],['egreso','Gastos','Expenses'],['activo','Activos / ahorro','Assets / savings'],['pasivo','Deudas / cuotas','Debt / installments']].map(([id,es,en])=><option key={id} value={id}>{lang==='es'?es:en}</option>)}</select></label><label>{lang==='es'?'Grupo de presupuesto':'Budget group'}<select value={tagFilter} onChange={e=>setTagFilter(e.target.value)}><option value="all">{lang==='es'?'Todos':'All'}</option>{TAG_ORDER.map(tag=><option key={tag} value={tag}>{t(TAG_INFO[tag].labelKey)}</option>)}</select></label>{[['from','Desde','From','date'],['through','Hasta','Through','date'],['min','Monto mínimo','Minimum amount','number'],['max','Monto máximo','Maximum amount','number'],['label','Etiqueta personal','Personal label','text']].map(([key,es,en,type])=><label key={key}>{lang==='es'?es:en}{['min','max'].includes(key)&&` (${config.isVenezuela?'USD':config.currency.code})`}<input type={type} min={type==='number'?0:undefined} step={type==='number'?'0.01':undefined} value={ledgerFilters[key]} onChange={e=>setLedgerFilters({...ledgerFilters,[key]:e.target.value})}/></label>)}<label>{lang==='es'?'Categoría':'Category'}<select value={ledgerFilters.category} onChange={e=>setLedgerFilters({...ledgerFilters,category:e.target.value})}><option value="">{lang==='es'?'Todas':'All'}</option>{[...new Map(Object.values(CATS).flat().map(c=>[c.id,c])).values()].map(c=><option key={c.id} value={c.id}>{lang==='es'?c.es:c.en}</option>)}</select></label><label>{lang==='es'?'Método de pago':'Payment method'}<select value={ledgerFilters.method} onChange={e=>setLedgerFilters({...ledgerFilters,method:e.target.value})}><option value="">{lang==='es'?'Todos':'All'}</option>{[...new Set([...enabledMethods(config),...allVisible.map(tx=>tx.paymentMethod).filter(Boolean)])].map(method=><option key={method}>{method}</option>)}</select></label><label>{lang==='es'?'Ordenar por':'Sort by'}<select value={ledgerSort} onChange={e=>setLedgerSort(e.target.value)}><option value="date">{lang==='es'?'Fecha':'Date'}</option><option value="amount">{lang==='es'?'Monto':'Amount'}</option><option value="labels">{lang==='es'?'Etiquetas':'Labels'}</option></select></label><label>{lang==='es'?'Orden':'Order'}<select value={ledgerDirection} onChange={e=>setLedgerDirection(e.target.value)}><option value="desc">{lang==='es'?'Descendente':'Descending'}</option><option value="asc">{lang==='es'?'Ascendente':'Ascending'}</option></select></label></div><button type="button" onClick={()=>{setLedgerFilters({min:'',max:'',from:'',through:'',label:'',category:'',method:''});setSearch('');setTxFilter('all');setTagFilter('all');setLedgerSort('date');setLedgerDirection('desc');}}>{lang==='es'?'Limpiar filtros':'Clear filters'}</button>{ledgerFilters.from&&ledgerFilters.through&&ledgerFilters.from>ledgerFilters.through&&<p role="alert">{lang==='es'?'La fecha inicial debe ser anterior a la final.':'Start date must be before end date.'}</p>}</details>
 
             <Card style={{ padding: 0 }}>
@@ -1277,7 +1358,7 @@ function Dashboard({ lang, setLang, config, saveConfig, records, saveRecords, cu
                           <div className="quanto-row-summary flex-1 min-w-0">
                             <p className="text-sm truncate" style={{ color: C.text }}>{tx.desc || tx.customCategory || (cat ? (lang === "es" ? cat.es : cat.en) : "")}</p>
                             <div className="quanto-row-meta flex items-center gap-1.5 flex-wrap" style={{ color: C.muted }}>
-                              {tx.date || (lang === "es" ? "Sin fecha" : "Unscheduled")} · {[tx.beneficiary,tx.group,tx.paymentMethod,tx.recurrence ? "↻" : ""].filter(Boolean).join(" · ")}
+                              {displayDate(tx.date,lang) || (lang === "es" ? "Sin fecha" : "Unscheduled")}{[tx.beneficiary,tx.group,tx.paymentMethod,tx.recurrence ? "↻" : ""].filter(Boolean).map(item=>" · "+item).join("")}
                               {tx.receiptId&&<span className="inline-flex items-center gap-1"><Receipt size={12}/>{lang==="es"?"Factura adjunta":"Receipt attached"}</span>}{tx.private && <Lock size={10} />}
                               {rowTag && (
                                 <span className="px-1.5 py-0.5 rounded-full text-[10px] font-medium" style={{ background: `${TAG_META[rowTag].color}1F`, color: TAG_META[rowTag].color }}>
@@ -1334,8 +1415,8 @@ function Dashboard({ lang, setLang, config, saveConfig, records, saveRecords, cu
       </main>
 
       {modalType && (
-        <AddModal goals={records.planner?.goals||[]} labelCatalog={personalLabels} key={editingTx?.id||modalType} onImportRates={importRateHistory} lang={lang} type={modalType} config={config} members={config.members} currentUser={currentUser}
-          rates={records.rates} editing={editingTx} initialDate={initialDate} onClose={() => { setModalType(null); setEditingTx(null); setInitialDate(undefined);setCalendarOccurrence(null); }} onSave={saveTx}
+        <AddModal quickStart={quickStart} goals={records.planner?.goals||[]} labelCatalog={personalLabels} key={editingTx?.id||modalType} onImportRates={importRateHistory} lang={lang} type={modalType} config={config} members={config.members} currentUser={currentUser}
+          rates={records.rates} editing={editingTx} initialDate={initialDate} onClose={() => { setQuickStart(false);setModalType(null); setEditingTx(null); setInitialDate(undefined);setCalendarOccurrence(null); }} onSave={saveTx}
           onEditSeries={editingTx?.seriesId?()=>openTx(records.transactions.find(tx=>tx.id===editingTx.seriesId)):undefined}
           isCopy={!!editingTx&&!editingTx.seriesId&&!records.transactions.some(tx=>tx.id===editingTx.id)} onDuplicate={editingTx&&(editingTx.seriesId||records.transactions.some(tx=>tx.id===editingTx.id))?()=>duplicateTx(calendarOccurrence||editingTx):undefined}
           onDelete={editingTx&&records.transactions.some(tx=>tx.id===(editingTx.seriesId||editingTx.id))?()=>setConfirmDeleteTxId(editingTx.seriesId||editingTx.id):undefined}

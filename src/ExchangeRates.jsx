@@ -1,14 +1,98 @@
-import React,{useState,useEffect,useRef} from 'react';import {iso} from './finance.js';import {BCV_URL,parseBcvReference,importBcvReferences,applicableBcvReference} from './exchangeRates.js';
+import React,{useState,useEffect,useRef} from 'react';import {caracasDate,convertBcv,BCV_URL,parseBcvReference,importBcvReferences,applicableBcvReference} from './exchangeRates.js';
 export default function ExchangeRates({rates,saveRates,lang}){
- const es=lang==='es',t=(a,b)=>es?a:b,today=iso(new Date()),empty=()=>({name:'',date:today,rate:'',quoteCurrency:'USD'});
+ const es=lang==='es',t=(a,b)=>es?a:b,today=caracasDate(),empty=()=>({name:'',date:today,rate:'',quoteCurrency:'USD'});
  const[draft,setDraft]=useState(empty),[editing,setEditing]=useState(null),[reference,setReference]=useState(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[message,setMessage]=useState('');
  const [filterDate,setFilterDate]=useState(today),[filterCurrency,setFilterCurrency]=useState('all');
- const request=useRef(0);
- const load=async signal=>{const id=++request.current;setBusy(true);setError('');try{const response=await fetch(BCV_URL,{signal});if(!response.ok)throw Error();const data=parseBcvReference(await response.json());if(id===request.current){setReference(data);setError('');}}catch(e){if(id===request.current)setError(t('No se pudo consultar la fuente. Puedes mantener o ingresar tus tasas manualmente.','Could not retrieve the source. Keep or enter your manual rates.'));}finally{if(id===request.current)setBusy(false);}};
- useEffect(()=>{const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),12000);load(controller.signal);return()=>{clearTimeout(timeout);request.current++;controller.abort();};},[]);
- const activeReference=reference?applicableBcvReference(reference,today):null;
+
+ const [checked,setChecked]=useState(null),[future,setFuture]=useState('');
+ const [amount,setAmount]=useState(''),[currency,setCurrency]=useState('VES');
+ const refresh=useRef(null);
+ useEffect(()=>{
+   let controller;
+   async function load(){
+     if(document.hidden || controller)return;
+     controller=new AbortController();
+     const signal=controller.signal;
+     const timeout=setTimeout(()=>controller.abort(),12000);
+     setBusy(true);
+     try{
+       const response=await fetch(BCV_URL,{signal,cache:'no-store'});
+       if(!response.ok)throw Error();
+       const data=parseBcvReference(await response.json());
+       if(!signal.aborted){
+         setReference(data);
+         setChecked(new Date());
+         setError('');
+       }
+     }catch{
+       if(live)setError(true);
+     }finally{
+       clearTimeout(timeout);
+       controller=null;
+       if(live)setBusy(false);
+     }
+   }
+   let live=true;
+   refresh.current=load;
+   load();
+   const timer=setInterval(load,60000);
+   document.addEventListener('visibilitychange',load);
+   window.addEventListener('online',load);
+   window.addEventListener('focus',load);
+   return ()=>{
+     live=false;
+     controller?.abort();
+     clearInterval(timer);
+     document.removeEventListener('visibilitychange',load);
+     window.removeEventListener('online',load);
+     window.removeEventListener('focus',load);
+   };
+ },[]);
+ const activeReference=reference && applicableBcvReference(reference,today);
+ const upcoming=reference?.date>today;
+ const selected=upcoming && future===reference.date ? reference : activeReference;
+ const number=Number(amount.replace(',','.'));
+ const valid=/^[0-9]+([.,][0-9]*)?$/.test(amount) && Number.isFinite(number) && number>=0;
+ const units={VES:'Bs',USD:'USD',EUR:'EUR'};
+ const money=new Intl.NumberFormat(es?'es-VE':'en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
  const quote=r=>r.quoteCurrency||'USD',format=n=>new Intl.NumberFormat(es?'es':'en',{maximumFractionDigits:6}).format(n);
- return <div className="quanto-debt-planner quanto-rates-workspace"><header><h1>{t('Tasas de cambio','Exchange rates')}</h1><p>{t('Tus tasas manuales y referencias de mercado, con moneda y fecha claras.','Manual rates and market references, with clear currencies and dates.')}</p></header><section className="quanto-panel"><h2>{t('Referencia BCV vía DolarVZLA','BCV reference via DolarVZLA')}</h2><details className="quanto-reference-help"><summary>{t('Cómo funciona','How it works')}</summary>{t('El histórico USD/EUR se consulta y guarda automáticamente al abrir Quanto para el año actual y los años de tus movimientos. Al registrar un movimiento en Bs, elige USD, EUR o USDT: se busca la publicación vigente para esa fecha. Puedes sustituirla por tu propia tasa. Los movimientos anteriores conservan sus tasas guardadas.','USD/EUR history is fetched and saved automatically when opening Quanto for the current year and your transaction years. For bolivar entries, choose USD, EUR or USDT: the applicable dated reference is selected. You can override it manually. Existing transactions retain their saved rates.')}</details>{busy&&<p role="status">{t('Consultando USD y EUR…','Checking USD and EUR…')}</p>}{reference&&<><div className="quanto-reference-cards"><div><span>BCV · USD</span><strong>{format(activeReference.usd)} Bs/USD</strong></div><div><span>BCV · EUR</span><strong>{format(activeReference.eur)} Bs/EUR</strong></div></div><p>{t('Fecha de referencia de la fuente:','Source reference date:')} <strong>{activeReference.date}</strong></p>{reference.date>today&&<p role="status">{t('La fuente también publica una fecha futura. Si hay una referencia anterior vigente, se muestra y guarda esa referencia; ninguna se autoselecciona antes de su fecha.','The source also publishes a future date. When a previous applicable reference exists, it is shown and saved instead; none is auto-selected before its date.')}</p>}{activeReference.date<today&&<p>{t('Se muestra la última publicación disponible, que puede corresponder a un día anterior.','Showing the latest available publication, which may be from an earlier date.')}</p>}<button onClick={()=>{saveRates(importBcvReferences(rates,activeReference));setMessage(t('USD y EUR guardados como referencias separadas.','USD and EUR saved as separate references.'));}}>{t('Guardar referencias USD y EUR','Save USD and EUR references')}</button></>}{error&&<p role="alert">{error}</p>}<button disabled={busy} onClick={()=>{const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),12000);load(controller.signal).finally(()=>clearTimeout(timeout));}}>{t('Actualizar consulta','Refresh reference')}</button><p><a href="https://www.dolarvzla.com/settings/api" target="_blank" rel="noreferrer">{t('Fuente y documentación: DolarVZLA','Source and documentation: DolarVZLA')}</a> · <a href="https://www.bcv.org.ve/" target="_blank" rel="noreferrer">{t('Verificar en BCV','Verify at BCV')}</a></p></section>
+ return <div className="quanto-debt-planner quanto-rates-workspace"><header><h1>{t('Tasas de cambio','Exchange rates')}</h1><p>{t('Tus tasas manuales y referencias de mercado, con moneda y fecha claras.','Manual rates and market references, with clear currencies and dates.')}</p></header>
+ <section className="quanto-panel">
+   <h2>{t('Calculadora BCV','BCV calculator')}</h2>
+   <div className="quanto-columns">
+     <label>{t('Monto','Amount')}
+       <input inputMode="decimal" placeholder={es?'0,00':'0.00'} value={amount}
+         onChange={e=>setAmount(e.target.value)}/>
+     </label>
+     <label>{t('Moneda','Currency')}
+       <select value={currency} onChange={e=>setCurrency(e.target.value)}>
+         <option value="VES">{t('Bolívares','Bolivars')} (Bs)</option>
+         <option value="USD">{t('Dólares','Dollars')} (USD)</option>
+         <option value="EUR">Euros (EUR)</option>
+       </select>
+     </label>
+   </div>
+   {amount && !valid && <p role="alert">{t('Escribe un monto positivo sin separadores de miles.','Enter a positive amount without grouping separators.')}</p>}
+   {upcoming && <label>{t('Fecha de la tasa','Rate date')}
+     <select value={future===reference.date?future:''} onChange={e=>setFuture(e.target.value)}>
+       <option value="">{t('Vigente','Applicable')} · {activeReference?.date || t('Sin datos','Unavailable')}</option>
+       <option value={reference.date}>{t('Tasa futura BCV','Upcoming BCV rate')} · {reference.date}</option>
+     </select>
+   </label>}
+   {error && <p role="alert">{t('No se pudo actualizar. Los valores anteriores pueden estar desactualizados.','Refresh failed. Previous values may be outdated.')}</p>}
+   {selected ? <>
+     <div aria-live="polite" className="quanto-reference-cards">
+       {Object.keys(units).filter(code=>code!==currency).map(code=>{
+         const result=valid?convertBcv(number,currency,code,selected):null;
+         return <div key={code}><span>{units[code]}</span><strong style={{overflowWrap:'anywhere'}}>{result===null?'—':money.format(result)}</strong></div>;
+       })}
+     </div>
+     <p>{selected.date>today?t('Tasa futura','Future rate'):t('Tasa utilizada','Rate used')} · {selected.date} · USD {format(selected.usd)} Bs · EUR {format(selected.eur)} Bs</p>
+   </> : !busy && <p>{t('Sin tasa vigente disponible.','No applicable rate available.')}</p>}
+   {checked && <p>DolarVZLA · {t('Última consulta correcta','Last successful check')} {checked.toLocaleString(es?'es-VE':'en-US',{timeZone:'America/Caracas'})} (Caracas)</p>}
+   <button disabled={busy} onClick={()=>refresh.current()}>{busy?t('Consultando…','Checking…'):t('Actualizar tasa','Refresh rate')}</button>
+ </section>
+ <section className="quanto-panel"><h2>{t('Referencia BCV vía DolarVZLA','BCV reference via DolarVZLA')}</h2><details className="quanto-reference-help"><summary>{t('Cómo funciona','How it works')}</summary>{t('El histórico USD/EUR se consulta y guarda automáticamente al abrir Quanto para el año actual y los años de tus movimientos. Al registrar un movimiento en Bs, elige USD, EUR o USDT: se busca la publicación vigente para esa fecha. Puedes sustituirla por tu propia tasa. Los movimientos anteriores conservan sus tasas guardadas.','USD/EUR history is fetched and saved automatically when opening Quanto for the current year and your transaction years. For bolivar entries, choose USD, EUR or USDT: the applicable dated reference is selected. You can override it manually. Existing transactions retain their saved rates.')}</details>{busy&&<p role="status">{t('Consultando USD y EUR…','Checking USD and EUR…')}</p>}{activeReference&&<><div className="quanto-reference-cards"><div><span>BCV · USD</span><strong>{format(activeReference.usd)} Bs/USD</strong></div><div><span>BCV · EUR</span><strong>{format(activeReference.eur)} Bs/EUR</strong></div></div><p>{t('Fecha de referencia de la fuente:','Source reference date:')} <strong>{activeReference.date}</strong></p>{reference.date>today&&<p role="status">{t('La fuente también publica una fecha futura. Si hay una referencia anterior vigente, se muestra y guarda esa referencia; ninguna se autoselecciona antes de su fecha.','The source also publishes a future date. When a previous applicable reference exists, it is shown and saved instead; none is auto-selected before its date.')}</p>}{activeReference.date<today&&<p>{t('Se muestra la última publicación disponible, que puede corresponder a un día anterior.','Showing the latest available publication, which may be from an earlier date.')}</p>}<button onClick={()=>{saveRates(importBcvReferences(rates,activeReference));setMessage(t('USD y EUR guardados como referencias separadas.','USD and EUR saved as separate references.'));}}>{t('Guardar referencias USD y EUR','Save USD and EUR references')}</button></>}<p><a href="https://www.dolarvzla.com/settings/api" target="_blank" rel="noreferrer">{t('Fuente y documentación: DolarVZLA','Source and documentation: DolarVZLA')}</a> · <a href="https://www.bcv.org.ve/" target="_blank" rel="noreferrer">{t('Verificar en BCV','Verify at BCV')}</a></p></section>
  <section className="quanto-panel"><h2>{t('Referencia USDT','USDT reference')}</h2><details className="quanto-reference-help"><summary>{t('Cómo funciona','How it works')}</summary>{t('DolarVZLA ofrece USDT/VES de Binance P2P mediante una API con clave. No se ha conectado esa clave. Mientras tanto, puedes consultar su página y guardar tu referencia USDT manualmente. USDT es una referencia de mercado, distinta de USD y EUR del BCV.','DolarVZLA provides Binance P2P USDT/VES through an API key. No key is connected. For now, check their site and save a USDT reference manually. USDT is a market reference, separate from BCV USD and EUR.')}</details><a href="https://www.dolarvzla.com/" target="_blank" rel="noreferrer">{t('Consultar DolarVZLA','Open DolarVZLA')}</a></section>
  <section className="quanto-panel"><h2>{editing===null?t('Agregar tu tasa','Add your rate'):t('Editar tasa','Edit rate')}</h2><form onSubmit={e=>{e.preventDefault();if(!draft.name.trim()||!draft.date||!Number.isFinite(Number(draft.rate))||Number(draft.rate)<=0)return;const value={...draft,name:draft.name.trim(),rate:Number(draft.rate),quoteCurrency:quote(draft)};saveRates(editing===null?[...rates,value]:rates.map((r,i)=>i===editing?value:r));setDraft(empty());setEditing(null);setMessage(t('Tasa guardada.','Rate saved.'));}}><div className="quanto-columns"><label>{t('Nombre','Name')}<input required value={draft.name} placeholder={t('Ej. Tasa acordada, Zelle o USDT','e.g. Agreed rate, Zelle or USDT')} onChange={e=>setDraft({...draft,name:e.target.value})}/></label><label>{t('Moneda de referencia','Reference currency')}<select value={quote(draft)} onChange={e=>setDraft({...draft,quoteCurrency:e.target.value})}>{['USD','EUR','USDT'].map(c=><option key={c}>{c}</option>)}</select></label><label>{t('Fecha de vigencia','Reference date')}<input required type="date" value={draft.date} onChange={e=>setDraft({...draft,date:e.target.value})}/></label><label>{t('Bolívares por 1','Bolivars per 1')} {quote(draft)}<input required type="number" min="0.000001" step="any" value={draft.rate} placeholder="0.000000" onChange={e=>setDraft({...draft,rate:e.target.value})}/></label></div><button type="submit">{t('Guardar tasa','Save rate')}</button>{editing!==null&&<button type="button" onClick={()=>{setEditing(null);setDraft(empty());}}>{t('Cancelar','Cancel')}</button>}</form><p>{t('En los movimientos en Bs puedes elegir USD, EUR o USDT como referencia. Se muestra el equivalente en la moneda elegida y en USD; los totales se calculan con la tasa USD vigente y guardada en el movimiento. USDT requiere una referencia manual. Tus tasas personalizadas y movimientos anteriores se conservan.','Bolivar entries can use USD, EUR or USDT references. Both the chosen currency equivalent and USD are shown; totals use the applicable USD rate saved in the transaction. USDT requires a manual reference. Custom rates and previous transactions are preserved.')}</p></section>
  <section className="quanto-panel"><h2>{t('Tasas guardadas','Saved rates')}</h2>{!rates.length&&<p>{t('Todavía no tienes tasas guardadas.','No saved rates yet.')}</p>}<div className="quanto-columns"><label>{t('Buscar fecha (vacío: todas)','Find date (empty: all)')}<input type="date" value={filterDate} onChange={e=>setFilterDate(e.target.value)}/></label><label>{t('Moneda','Currency')}<select value={filterCurrency} onChange={e=>setFilterCurrency(e.target.value)}><option value="all">{t('Todas','All')}</option>{['USD','EUR','USDT'].map(c=><option key={c}>{c}</option>)}</select></label></div><p>{rates.length} {t('referencias guardadas en tu cuenta','references saved in your account')}</p>{rates.map((r,i)=>({r,i})).filter(({r})=>(!filterDate||r.date===filterDate)&&(filterCurrency==='all'||quote(r)===filterCurrency)).sort((a,b)=>b.r.date.localeCompare(a.r.date)).map(({r,i})=><div className="quanto-rate" key={i}><span className="quanto-rate-identity"><strong>{r.name||t('Personalizada','Custom')}</strong><small>{r.date} · {quote(r)}</small></span><strong className="quanto-rate-value">{format(r.rate)} Bs/{quote(r)}</strong><button onClick={()=>{setEditing(i);setDraft({...r,quoteCurrency:quote(r)});}}>{t('Editar','Edit')}</button><button onClick={()=>{if(window.confirm(t('¿Eliminar esta referencia? Los movimientos guardados no cambian.','Delete this reference? Saved transactions stay unchanged.')))saveRates(rates.filter((_,j)=>i!==j));}}>{t('Eliminar','Delete')}</button></div>)}</section>{message&&<p role="status">{message}</p>}</div>;

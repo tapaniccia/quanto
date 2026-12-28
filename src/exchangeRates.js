@@ -3,7 +3,18 @@ export const isUsdRate=rate=>!rate.quoteCurrency||rate.quoteCurrency==='USD';
 export function parseBcvReference(payload){const current=payload?.current;if(!current||!/^\d{4}-\d{2}-\d{2}$/.test(current.date)||![current.usd,current.eur].every(v=>typeof v==='number'&&Number.isFinite(v)&&v>0))throw Error('Invalid exchange-rate response');const d=new Date(current.date+'T12:00:00');if(Number.isNaN(d.getTime())||d.toISOString().slice(0,10)!==current.date)throw Error('Invalid reference date');const previous=payload.previous;const previousDate=previous&&new Date(previous.date+'T12:00:00');const validPrevious=previous&&previousDate&&!Number.isNaN(previousDate.getTime())&&previousDate.toISOString().slice(0,10)===previous.date&&/^\d{4}-\d{2}-\d{2}$/.test(previous.date)&&[previous.usd,previous.eur].every(v=>typeof v==='number'&&Number.isFinite(v)&&v>0);return {date:current.date,usd:current.usd,eur:current.eur,...(validPrevious?{previous:{date:previous.date,usd:previous.usd,eur:previous.eur}}:{})};}
 export function importBcvReferences(rates,reference){const incoming=[['USD',reference.usd],['EUR',reference.eur]].map(([quoteCurrency,rate])=>({name:`BCV ${quoteCurrency} · DolarVZLA`,date:reference.date,rate,quoteCurrency,source:'dolarvzla-bcv'}));return [...rates.filter(r=>!incoming.some(n=>n.source===r.source&&n.date===r.date&&n.quoteCurrency===(r.quoteCurrency||'USD'))),...incoming];}
 
-export const applicableBcvReference=(reference,today)=>reference.date>today&&reference.previous?.date<=today?reference.previous:reference;
+export const applicableBcvReference=(reference,today)=>reference.date<=today?reference:
+  reference.previous?.date<=today?reference.previous:null;
+
+export const caracasDate=(now=new Date())=>new Intl.DateTimeFormat('sv-SE',{
+  timeZone:'America/Caracas',year:'numeric',month:'2-digit',day:'2-digit'
+}).format(now);
+
+export function convertBcv(amount,from,to,reference){
+  const rates={VES:1,USD:reference.usd,EUR:reference.eur};
+  const value=amount*rates[from]/rates[to];
+  return Number.isFinite(value)?value:null;
+}
 
 export function parseBcvHistory(payload){
  if(!Array.isArray(payload)||payload.length>1000)throw Error('Invalid history');

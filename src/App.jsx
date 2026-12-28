@@ -636,16 +636,16 @@ function ToastStack({ toasts }) {
 /* ---------------------------------------------------------------------- */
 /*  Confirm dialog (for destructive actions)                               */
 /* ---------------------------------------------------------------------- */
-function ConfirmDialog({ message, confirmLabel, cancelLabel, onConfirm, onCancel }) {
+function ConfirmDialog({ busy=false, message, confirmLabel, cancelLabel, onConfirm, onCancel }) {
   const C = useC();
   return (
-    <div className="fixed inset-0 z-[90] flex items-center justify-center p-4" style={{ background: "#05090F99",zIndex:160 }} onClick={onCancel}>
+    <div className="fixed inset-0 z-[90] flex items-center justify-center p-4" style={{ background: "#05090F99",zIndex:160 }} onClick={busy ? undefined : onCancel}>
       <div onClick={(e) => e.stopPropagation()} role="alertdialog" aria-modal="true" aria-label={message}
         className="w-full max-w-sm rounded-2xl p-5" style={{ background: C.bg === DARK.bg ? "#15170F" : "#FFFFFF", border: `1px solid ${C.border}`, ...body }}>
         <p className="text-sm mb-5" style={{ color: C.text }}>{message}</p>
         <div className="flex gap-2">
-          <Btn variant="ghost" onClick={onCancel} className="flex-1">{cancelLabel}</Btn>
-          <Btn variant="dangerSolid" onClick={onConfirm} className="flex-1">{confirmLabel}</Btn>
+          <Btn variant="ghost" disabled={busy} onClick={onCancel} className="flex-1">{cancelLabel}</Btn>
+          <Btn variant="dangerSolid" disabled={busy} onClick={onConfirm} className="flex-1">{confirmLabel}</Btn>
         </div>
       </div>
     </div>
@@ -993,6 +993,19 @@ function Dashboard({ lang, setLang, config, saveConfig, records, saveRecords, cu
   const personalLabels=useMemo(()=>personalLabelCatalog(records,currentUser.id),[records.transactions,records.exceptions,records.labelCatalog,currentUser.id]);
   const [txFilter, setTxFilter] = useState("all");
   const [tagFilter, setTagFilter] = useState("all");
+  const [confirmClear, setConfirmClear] = useState(false);
+  const [clearing, setClearing] = useState(false);
+  const clearAll = async () => {
+    if (clearing) return;
+    setClearing(true);
+    const next = { ...latestRecords.current, transactions: [], exceptions: {} };
+    const saved = await saveRecords(next, { waitForSave: true });
+    setClearing(false);
+    setConfirmClear(false);
+    showToast(saved
+      ? (lang === 'es' ? 'Se eliminaron todos los movimientos.' : 'All transactions deleted.')
+      : (lang === 'es' ? 'No se pudo guardar el borrado.' : 'Could not save the deletion.'));
+  };
   const [confirmDeleteTxId, setConfirmDeleteTxId] = useState(null);
   const [calendarOccurrence,setCalendarOccurrence]=useState(null);
   const [confirmOccurrence,setConfirmOccurrence]=useState(null);
@@ -1306,7 +1319,17 @@ function Dashboard({ lang, setLang, config, saveConfig, records, saveRecords, cu
         )}
 
         {tab === "settings" && (
-          <div className="quanto-settings-workspace"><header className="quanto-page-heading"><div><h1>{t("settings")}</h1><p>{lang==='es'?'Personaliza tu cuenta y tu forma de organizar el dinero.':'Customize your account and how you organize your money.'}</p></div></header><div className="quanto-settings-primary"><RegionSettings config={config} saveConfig={saveConfig} lang={lang}/><CycleSettings config={config} saveConfig={saveConfig} lang={lang}/><PaymentSettings config={config} saveConfig={saveConfig} lang={lang}/><Notifications lang={lang}/></div><SettingsTab lang={lang} t={t} config={config} saveConfig={saveConfig} setLang={setLang} currentUserId={currentUser.id} /></div>
+          <div className="quanto-settings-workspace"><header className="quanto-page-heading"><div><h1>{t("settings")}</h1><p>{lang==='es'?'Personaliza tu cuenta y tu forma de organizar el dinero.':'Customize your account and how you organize your money.'}</p></div></header><div className="quanto-settings-primary"><RegionSettings config={config} saveConfig={saveConfig} lang={lang}/><CycleSettings config={config} saveConfig={saveConfig} lang={lang}/><PaymentSettings config={config} saveConfig={saveConfig} lang={lang}/><Notifications lang={lang}/>
+            <Card>
+              <h2 className="font-semibold mb-2">{lang === 'es' ? 'Empezar de cero' : 'Start over'}</h2>
+              <p className="text-sm mb-4">{lang === 'es'
+                ? 'Borra los movimientos de todos los meses. Se conservan tus metas, presupuestos, tasas y ajustes.'
+                : 'Clear transactions for all months. Your goals, budgets, rates and settings will stay.'}</p>
+              <Btn variant="danger" disabled={!records.transactions.length || clearing} onClick={() => setConfirmClear(true)}>
+                {lang === 'es' ? 'Eliminar todos los movimientos' : 'Delete all transactions'}
+              </Btn>
+            </Card>
+          </div><SettingsTab lang={lang} t={t} config={config} saveConfig={saveConfig} setLang={setLang} currentUserId={currentUser.id} /></div>
         )}
       </main>
 
@@ -1319,6 +1342,16 @@ function Dashboard({ lang, setLang, config, saveConfig, records, saveRecords, cu
           onDeleteOccurrence={calendarOccurrence?()=>setConfirmOccurrence(calendarOccurrence):undefined} occurrenceDate={calendarOccurrence?.date} />
       )}
       {confirmOccurrence&&<ConfirmDialog message={lang==='es'?`¿Eliminar únicamente el movimiento del ${confirmOccurrence.date}? Las demás fechas de la serie se conservan.`:`Delete only the transaction on ${confirmOccurrence.date}? Other dates in the series are kept.`} confirmLabel={t('yesDelete')} cancelLabel={t('cancel')} onCancel={()=>setConfirmOccurrence(null)} onConfirm={()=>{const current=latestRecords.current,id=confirmOccurrence.id;const next={...current,exceptions:{...current.exceptions,[id]:{...current.exceptions?.[id],skipped:true}}};latestRecords.current=next;saveRecords(next);setConfirmOccurrence(null);setModalType(null);setEditingTx(null);setInitialDate(undefined);setCalendarOccurrence(null);showToast(t('txDeleted'));}}/>}
+      {confirmClear && <ConfirmDialog
+        message={lang === 'es'
+          ? '¿Eliminar todos los movimientos de esta cuenta, incluidos los privados, los futuros y las series recurrentes? Esta acción no se puede deshacer.'
+          : 'Delete all transactions in this account, including private entries, future entries and recurring series? This cannot be undone.'}
+        busy={clearing}
+        confirmLabel={clearing ? (lang === 'es' ? 'Eliminando…' : 'Deleting…') : (lang === 'es' ? 'Eliminar todo' : 'Delete all')}
+        cancelLabel={t('cancel')}
+        onCancel={() => setConfirmClear(false)}
+        onConfirm={clearAll}
+      />}
       {confirmDeleteTxId && (
         <ConfirmDialog
           message={records.transactions.find(tx=>tx.id===confirmDeleteTxId)?.recurrence?(lang==='es'?'¿Eliminar toda la serie recurrente y sus fechas programadas? No se puede deshacer.':'Delete the entire recurring series and its scheduled dates? This cannot be undone.'):records.transactions.find(tx=>tx.id===confirmDeleteTxId)?.cashea?(lang==='es'?'¿Eliminar solo este pago de Cashea? Las demás cuotas se conservan. No se puede deshacer.':'Delete only this Cashea payment? Other installments are kept. This cannot be undone.'):t("confirmDeleteTx")}
@@ -1516,9 +1549,12 @@ export default function App() {
     try { await window.storage.set("household-config", JSON.stringify(next), true); return true; } catch (e) { console.error(e); return false; }
   }, []);
 
-  const saveRecords = useCallback(async (next) => {
-    setRecords(next);
-    try { await window.storage.set("finance-records", JSON.stringify(next), true); return true; } catch (e) { console.error(e); return false; }
+  const saveRecords = useCallback(async (next, { waitForSave = false } = {}) => {
+    if (!waitForSave) setRecords(next);
+    try {
+      await window.storage.set("finance-records", JSON.stringify(next), true);
+      if (waitForSave) setRecords(next);
+      return true; } catch (e) { console.error(e); return false; }
   }, []);
 
   const handleCreate = async (code, name, color, emoji) => {

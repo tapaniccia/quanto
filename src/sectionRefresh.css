@@ -63,3 +63,17 @@ html[data-theme=dark],html[data-theme=dark] body,.quanto-app[data-theme=dark]{
 }
 .quanto-landing[data-theme=dark]{--ql-bg:#0B0F14;--ql-panel:#151B23;--ql-soft:#1E2632;--ql-text:#F1F5F9;--ql-muted:#94A3B8;--ql-green:#34D399;--ql-gold:#FBBF24;--ql-line:#334155}
 .quanto-legal-ui[data-theme=dark]{--legal-bg:#151B23;--legal-text:#F1F5F9;--legal-muted:#94A3B8;--legal-line:#334155;--legal-green:#34D399}
+
+.quanto-rates-workspace .quanto-conversion-value{
+  display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:44px
+}
+.quanto-conversion-value strong{min-width:0;overflow-wrap:anywhere;user-select:all;-webkit-user-select:all}
+.quanto-rates-workspace .quanto-reference-cards .quanto-conversion-value button{
+  display:inline-flex;align-items:center;justify-content:center;flex:0 0 44px;
+  width:44px;min-width:44px;height:44px;margin:0;padding:0;border:0;
+  border-radius:12px;background:transparent;color:inherit;box-shadow:none
+}
+.quanto-rates-workspace .quanto-reference-cards .quanto-conversion-value button:is(:hover,:focus-visible){
+  background:color-mix(in srgb,currentColor 10%,transparent)
+}
+.quanto-conversion-value button:focus-visible{outline:2px solid currentColor}

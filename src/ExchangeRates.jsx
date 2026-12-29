@@ -1,5 +1,38 @@
 import {parseMoney,displayDate} from './localMoney.js';
 import React,{useState,useEffect,useRef} from 'react';import {caracasDate,convertBcv,BCV_URL,parseBcvReference,importBcvReferences,applicableBcvReference} from './exchangeRates.js';
+import {Copy,Check} from 'lucide-react';
+
+function ConversionResult({unit,value,es}) {
+ const [status,setStatus]=useState('');
+ const timer=useRef(null);
+ const request=useRef(0);
+ useEffect(()=>()=>{request.current++;clearTimeout(timer.current)},[]);
+ const label=(es?'Copiar monto en ':'Copy amount in ')+unit;
+ async function copyAmount(){
+   const id=++request.current;
+   clearTimeout(timer.current);
+   try {
+     await navigator.clipboard.writeText(value);
+     if(id!==request.current)return;
+     setStatus('ok');
+     timer.current=setTimeout(()=>setStatus(''),1800);
+   }catch{
+     if(id===request.current)setStatus('error');
+   }
+ }
+ return <div>
+   <span>{unit}</span>
+   <section className="quanto-conversion-value">
+     <strong>{value??'—'}</strong>
+     {value!==null && <button type="button" aria-label={label} title={label} onClick={copyAmount}>
+       {status==='ok'?<Check size={19} aria-hidden="true"/>:<Copy size={18} aria-hidden="true"/>}
+     </button>}
+   </section>
+   {status==='ok' && <span className="sr-only" role="status">{es?'Monto copiado':'Amount copied'}</span>}
+   {status==='error' && <small role="alert">{es?'Selecciona el monto para copiarlo manualmente.':'Select the amount to copy it manually.'}</small>}
+ </div>;
+}
+
 export default function ExchangeRates({rates,saveRates,lang,calculatorOnly=false}){
  const es=lang==='es',t=(a,b)=>es?a:b,today=caracasDate(),empty=()=>({name:'',date:today,rate:'',quoteCurrency:'USD'});
  const[draft,setDraft]=useState(empty),[editing,setEditing]=useState(null),[reference,setReference]=useState(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[message,setMessage]=useState('');
@@ -84,7 +117,8 @@ export default function ExchangeRates({rates,saveRates,lang,calculatorOnly=false
      <div aria-live="polite" className="quanto-reference-cards">
        {Object.keys(units).filter(code=>code!==currency).map(code=>{
          const result=valid?convertBcv(number,currency,code,selected):null;
-         return <div key={code}><span>{units[code]}</span><strong style={{overflowWrap:'anywhere'}}>{result===null?'—':money.format(result)}</strong></div>;
+         const value=result===null?null:money.format(result);
+         return <ConversionResult key={code+':'+value} value={value} unit={units[code]} es={es}/>;
        })}
      </div>
      <p>{selected.date>today?t('Tasa futura','Future rate'):t('Tasa utilizada','Rate used')} · {displayDate(selected.date,lang)} · USD {format(selected.usd)} Bs · EUR {format(selected.eur)} Bs</p>

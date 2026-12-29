@@ -23,7 +23,7 @@ import {
   Home, Car, Utensils, HeartPulse, GraduationCap, Film, Coins, Dog,
   Calculator, ArrowRightLeft, Users, Lock, Globe, Settings as SettingsIcon, Plus, X,
   Check, Info, Calendar, LogOut, UserPlus, Banknote, Building2, Briefcase,
-  Eye, EyeOff, Sparkles, Trash2, PiggyBank, KeyRound, LayoutGrid, Receipt,
+  Sparkles, Trash2, PiggyBank, KeyRound, LayoutGrid, Receipt,
   Scale, Pencil, Sun, Moon, Target, PanelLeftClose, PanelLeftOpen, FileDown,
 } from "lucide-react";
 import { ExtraFields, Comparison, Planning, CycleSettings, CustomRates, isDebtOrCashea } from "./Planning.jsx";
@@ -53,19 +53,11 @@ const BRAND_GREEN = "#0F7C42";
 const BRAND_GRAD = BRAND_GREEN;
 
 const DARK = {
-  bg: "#0A0B09",
-  bgSoft: "#101813",
-  card: "#141D19",
-  card2: "#20332A",
-  border: "rgba(255,255,255,0.09)",
-  gold: "#D8A93F",
-  goldSoft: "#EBCB7A",
-  teal: "#22B573",
-  red: "#E2665A",
-  violet: "#6B8896",
-  text: "#F5F5F0",
-  muted: "#A7B9AC",
-  grad: BRAND_GRAD,
+  bg: "#0B0F14", bgSoft: "#10161E",
+  card: "#151B23", card2: "#1E2632", border: "#334155",
+  gold: "#FBBF24", goldSoft: "#CBD5E1", teal: "#34D399",
+  red: "#FB7185", violet: "#60A5FA",
+  text: "#F1F5F9", muted: "#94A3B8", grad: BRAND_GRAD,
 };
 const LIGHT = {
   bg: "#F5F8FC",
@@ -222,7 +214,7 @@ const STR = {
     optionalNote: "Nota opcional",
     tagLabel: "Etiqueta de presupuesto",
     noTag: "Sin etiqueta",
-    incomeTip: "Dinero que entra: salario, negocio, inversiones u otros.",
+    incomeTip: "Dinero que entra: salario, honorarios, negocio, inversiones u otros.",
     expenseTip: "Dinero que sale: todo lo que gastas.",
     assetTip: "Lo que posees: efectivo, cuentas, inversiones y bienes.",
     liabilityTip: "Deudas registradas como gastos; ya están incluidas en gastos.",
@@ -347,7 +339,7 @@ const STR = {
     optionalNote: "Optional note",
     tagLabel: "Budget tag",
     noTag: "No tag",
-    incomeTip: "Money coming in: salary, business, investments, or other.",
+    incomeTip: "Money coming in: salary, professional fees, business, investments, or other.",
     expenseTip: "Money going out: everything you spend.",
     assetTip: "What you own: cash, accounts, investments, and property.",
     liabilityTip: "Debt entries recorded as outflows; already included in expenses.",
@@ -377,6 +369,7 @@ const STR = {
 const CATS = {
   ingreso: [
     { id: "salario", icon: Briefcase, es: "Salario", en: "Salary", tipEs: "Pago fijo de tu empleo.", tipEn: "Fixed pay from your job." },
+    { id: "honorarios", icon: Receipt, es: "Honorarios", en: "Professional fees", tipEs: "Cobros por consultas, asesorías y otros servicios profesionales.", tipEn: "Payments for consulting and other professional services." },
     { id: "negocio", icon: TrendingUp, es: "Freelance / Negocio", en: "Freelance / Business", tipEs: "Ingresos variables de tu propio trabajo o negocio.", tipEn: "Variable income from your own work or business." },
     { id: "inv_ingreso", icon: PiggyBank, es: "Rendimiento de inversión", en: "Investment returns", tipEs: "Dividendos, intereses o ganancias de tus inversiones.", tipEn: "Dividends, interest, or gains from your investments." },
     { id: "otro_ingreso", icon: Coins, es: "Otro ingreso", en: "Other income", tipEs: "Cualquier otro dinero que entra.", tipEn: "Any other money coming in." },
@@ -416,8 +409,8 @@ const CATS = {
 const typeMeta = (C) => ({
   ingreso: { icon: TrendingUp, color: C.teal },
   egreso: { icon: TrendingDown, color: C.red },
-  activo: { icon: Landmark, color: C.gold },
-  pasivo: { icon: Scale, color: C.bg===DARK.bg?'#facc15':'#987400' },
+  activo: { icon: Landmark, color: C===DARK ? C.violet : C.gold },
+  pasivo: { icon: Scale, color: C.bg===DARK.bg?'#FBBF24':'#987400' },
 });
 const NEEDS_CATS = ["vehiculo","vivienda", "alimentacion", "salud", "transporte", "deudas"];
 const SAVINGS_CATS = ["fondo_emergencia", "inversion", "ahorro_general"];
@@ -462,7 +455,7 @@ function InfoTip({ text }) {
       {show && (
         <div
           className="absolute z-50 left-1/2 -translate-x-1/2 bottom-5 w-56 text-xs leading-snug p-2.5 rounded-lg shadow-xl"
-          style={{ background: "#15170F", color: "#F5F5F0", border: "1px solid rgba(255,255,255,0.12)", ...body }}
+          style={{ background: "#151B23", color: "#F5F5F0", border: "1px solid rgba(255,255,255,0.12)", ...body }}
         >
           {text}
         </div>
@@ -625,7 +618,7 @@ function ToastStack({ toasts }) {
     <div className="fixed z-[100] quanto-toast bottom-5 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2 pointer-events-none px-4 w-full" role="status" aria-live="polite">
       {toasts.map((t) => (
         <div key={t.id} className="px-4 py-2.5 rounded-full text-sm shadow-xl flex items-center gap-2"
-          style={{ background: C.bg === DARK.bg ? "#1C1F14" : "#20220F", color: "#F5F5F0", border: `1px solid ${C.border}`, animation: "toastIn 0.2s ease-out", ...body }}>
+          style={{ background: C.bg === DARK.bg ? "#1E2632" : "#20220F", color: "#F5F5F0", border: `1px solid ${C.border}`, animation: "toastIn 0.2s ease-out", ...body }}>
           <Check size={14} style={{ color: C.teal }} />
           {t.message}
         </div>
@@ -642,7 +635,7 @@ function ConfirmDialog({ busy=false, message, confirmLabel, cancelLabel, onConfi
   return (
     <div className="fixed inset-0 z-[90] flex items-center justify-center p-4" style={{ background: "#05090F99",zIndex:160 }} onClick={busy ? undefined : onCancel}>
       <div onClick={(e) => e.stopPropagation()} role="alertdialog" aria-modal="true" aria-label={message}
-        className="w-full max-w-sm rounded-2xl p-5" style={{ background: C.bg === DARK.bg ? "#15170F" : "#FFFFFF", border: `1px solid ${C.border}`, ...body }}>
+        className="w-full max-w-sm rounded-2xl p-5" style={{ background: C.bg === DARK.bg ? "#151B23" : "#FFFFFF", border: `1px solid ${C.border}`, ...body }}>
         <p className="text-sm mb-5" style={{ color: C.text }}>{message}</p>
         <div className="flex gap-2">
           <Btn variant="ghost" disabled={busy} onClick={onCancel} className="flex-1">{cancelLabel}</Btn>
@@ -812,7 +805,7 @@ function AddModal({ quickStart=false, labelCatalog={},lang, type: initialType, g
   const handleRateSelection=useCallback(patch=>{setRate(patch.rate);setExtra(previous=>({...previous,...patch}));},[]);
   const TYPE_META = typeMeta(C);
   const TAG_META = tagMeta(C);
-  const meta = isDebtOrCashea({...extra,type,catId})?{...TYPE_META[type],color:C.bg===DARK.bg?'#facc15':'#987400'}:TYPE_META[type];
+  const meta = isDebtOrCashea({...extra,type,catId})?{...TYPE_META[type],color:C.bg===DARK.bg?'#FBBF24':'#987400'}:TYPE_META[type];
   const validOrdinary = (currency!=='BS'||Number(extra.referenceRate)>0||(!extra.rateReference&&!!editing)) && Number.isFinite(Number(amount)) && Number(amount) > 0 && (currency !== "BS" || (Number.isFinite(Number(rate)) && Number(rate) > 0)) && [extra.feeFixed, extra.feePercent].every(v => !v || (Number.isFinite(Number(v)) && Number(v) >= 0)) && (type !== "ingreso" || Number(extra.feeFixed || 0) + Number(amount) * Number(extra.feePercent || 0) / 100 <= Number(amount)) && (!extra.repeatUnit || (!!date && Number.isInteger(Number(extra.repeatEvery)) && Number(extra.repeatEvery) >= 1 && (!extra.repeatUntil || extra.repeatUntil >= date)));
 
   const validSettlement=!editing?.cashea||!settlement.paid||(settlement.date&&settlement.date<=todayISO()&&settlement.date>=editing.cashea.purchaseDate&&Number.isFinite(settlement.effectiveRate)&&settlement.effectiveRate>0);
@@ -842,7 +835,7 @@ function AddModal({ quickStart=false, labelCatalog={},lang, type: initialType, g
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: "#05090F99",zIndex:100 }} onClick={saving?undefined:onClose}>
-      <div onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" ref={modalBody} aria-labelledby="tx-dialog-title" className="quanto-transaction-modal w-full max-w-md rounded-2xl p-5 max-h-[90vh] overflow-y-auto" style={{ '--modal-surface': C.bg===DARK.bg?'#15170F':'#FFFFFF', background: C.bg === DARK.bg ? "#15170F" : "#FFFFFF", border: `1px solid ${C.border}`, ...body }}>
+      <div onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" ref={modalBody} aria-labelledby="tx-dialog-title" className="quanto-transaction-modal w-full max-w-md rounded-2xl p-5 max-h-[90vh] overflow-y-auto" style={{ '--modal-surface': C.bg===DARK.bg?'#151B23':'#FFFFFF', background: C.bg === DARK.bg ? "#151B23" : "#FFFFFF", border: `1px solid ${C.border}`, ...body }}>
         <fieldset disabled={saving}>
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-2">
@@ -884,20 +877,20 @@ function AddModal({ quickStart=false, labelCatalog={},lang, type: initialType, g
             {cats.filter(c=>!['aporte_capital','retiro_capital','deudas','cashea'].includes(c.id)).map(c=><option key={c.id} value={c.id}>{c[lang]}</option>)}
           </select>
         </label>}
-        <div hidden={quick} className={quick?'':'grid grid-cols-2 gap-2 mb-3'}>
+        <div hidden={quick} className={quick?'':members.length>1?'grid grid-cols-2 gap-2 mb-3':'mb-3'}>
           <div>
             <label htmlFor="tx-date" className="text-xs" style={{ color: C.muted }}>{t("date")}</label>
             <input aria-describedby="tx-date-help" type="date" id="tx-date" value={date} onChange={(e) => setDate(e.target.value)}
               className="w-full mt-1.5 px-3 py-2 rounded-lg text-sm outline-none" style={{ background: C.bgSoft, color: C.text, border: `1px solid ${C.border}` }} />
             <p id="tx-date-help" className="text-xs mt-1" style={{color:C.muted}}>{lang==='es'?'Sin fecha: se guarda en pendientes del calendario.':'No date: saves to the calendar backlog.'}</p>
           </div>
-          <div>
+          {members.length>1 && <div>
             <label htmlFor="tx-ownerId" className="text-xs" style={{ color: C.muted }}>{t("owner")}</label>
             <select id="tx-ownerId" disabled={!!editing?.seriesId} value={ownerId} onChange={(e) => setOwnerId(e.target.value)}
               className="w-full mt-1.5 px-3 py-2 rounded-lg text-sm outline-none" style={{ background: C.bgSoft, color: C.text, border: `1px solid ${C.border}` }}>
               {members.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
             </select>
-          </div>
+          </div>}
         </div>
 
         <div className={`grid ${config.isVenezuela ? "grid-cols-3" : "grid-cols-1"} gap-2 mb-3`}>
@@ -924,7 +917,7 @@ function AddModal({ quickStart=false, labelCatalog={},lang, type: initialType, g
         {splitCashea&&<CasheaFields value={casheaPlan} onChange={setCasheaPlan} total={amount} date={date} rates={rates} lang={lang}/>}
         {editing?.cashea&&<CasheaSettlement tx={{...editing,...extra,amount:Number(amount),type}} rates={rates} value={settlement} onChange={setSettlement} lang={lang}/>}
         {quick && <div className="mt-4 text-sm">
-          <p>{lang==='es'?'Hoy':'Today'} · {displayDate(date,lang)} · {currentUser.name}</p>
+          <p>{lang==='es'?'Hoy':'Today'} · {displayDate(date,lang)}{members.length>1 && ' · '+currentUser.name}</p>
           <button type="button" onClick={fullForm} className="underline py-3">{lang==='es'?'Cambiar fecha o ver más opciones':'Change date or view more options'}</button>
         </div>}
         {!quick&&!validPayment&&<Help>{lang==='es'?'Indica un monto mayor que cero. Si usas bolívares, selecciona una tasa válida. Para Cashea, completa la inicial y las cuotas.':'Enter an amount above zero. For bolívares, select a valid rate. For Cashea, complete the down payment and installments.'}</Help>}
@@ -1346,7 +1339,7 @@ function Dashboard({ lang, setLang, config, saveConfig, records, saveRecords, cu
                     .map((tx) => {
                       const cat = (isExpense(tx)?[...CATS.egreso,...CATS.pasivo]:CATS[tx.type]).find((c) => c.id === spendingCategory(tx));
                       const yellow=isDebtOrCashea(tx);
-                      const meta = yellow?{...TYPE_META[tx.type],color:theme==='dark'?'#facc15':'#987400'}:TYPE_META[tx.type];
+                      const meta = yellow?{...TYPE_META[tx.type],color:theme==='dark'?'#FBBF24':'#987400'}:TYPE_META[tx.type];
                       const owner = memberOf(tx.ownerId);
                       const usd = toUSD(tx);
                       const rowTag = effTag(tx);
@@ -1365,7 +1358,7 @@ function Dashboard({ lang, setLang, config, saveConfig, records, saveRecords, cu
                                   {t(TAG_INFO[rowTag].labelKey)}
                                 </span>
                               )}
-                              {owner&&<div className="quanto-row-owner"><Avatar m={owner} size={18}/><span>{owner.name}</span></div>}
+                              {config.members.length>1&&owner&&<div className="quanto-row-owner"><Avatar m={owner} size={18}/><span>{owner.name}</span></div>}
                             </div>
                           </div>
                           <div className="quanto-row-amount text-right shrink-0">
@@ -1505,7 +1498,7 @@ function RatesTab({ lang, t, rates, addRate, delRate }) {
 
 function SettingsTab({ lang, t, config, saveConfig, setLang, currentUserId }) {
   const { C, theme, setTheme } = useThemeCtx();
-  const [showCode, setShowCode] = useState(false);
+
   const [editingMemberId, setEditingMemberId] = useState(null);
 
   const setMemberEmoji = (memberId, emoji) => {
@@ -1550,7 +1543,7 @@ function SettingsTab({ lang, t, config, saveConfig, setLang, currentUserId }) {
       )}
 
       <Card>
-        <p className="text-sm font-medium mb-3 flex items-center" style={{ color: C.text }}><Users size={15} className="mr-1.5" style={{ color: C.gold }} />{t("members")}</p>
+        <p className="text-sm font-medium mb-3 flex items-center" style={{ color: C.text }}><Users size={15} className="mr-1.5" style={{ color: C.gold }} />{config.members.length===1?t("myProfile"):t("members")}</p>
         <div className="space-y-2">
           {config.members.map((m) => (
             <div key={m.id} className="rounded-xl" style={{ background: C.bgSoft, border: `1px solid ${C.border}` }}>
@@ -1560,7 +1553,7 @@ function SettingsTab({ lang, t, config, saveConfig, setLang, currentUserId }) {
               >
                 <Avatar m={m} size={26} />
                 <span className="text-sm flex-1" style={{ color: C.text }}>{m.name}</span>
-                {m.id === currentUserId && <span className="text-[10px] px-2 py-0.5 rounded-full" style={{ background: C.card2, color: C.muted }}>{t("myProfile")}</span>}
+                {config.members.length>1 && m.id === currentUserId && <span className="text-[10px] px-2 py-0.5 rounded-full" style={{ background: C.card2, color: C.muted }}>{t("myProfile")}</span>}
                 <Pencil size={13} style={{ color: C.muted }} />
               </button>
               {editingMemberId === m.id && (
@@ -1573,15 +1566,7 @@ function SettingsTab({ lang, t, config, saveConfig, setLang, currentUserId }) {
         </div>
       </Card>
 
-      <Card>
-        <p className="text-sm font-medium mb-2 flex items-center" style={{ color: C.text }}><KeyRound size={15} className="mr-1.5" style={{ color: C.gold }} />{t("inviteCodeLabel")}</p>
-        <div className="flex items-center gap-2">
-          <span className="px-3 py-2 rounded-lg text-sm" style={{ background: C.bgSoft, color: C.text, ...mono, letterSpacing: 1 }}>
-            {showCode ? config.inviteCode : "•".repeat(config.inviteCode.length)}
-          </span>
-          <button onClick={() => setShowCode((s) => !s)} aria-label={showCode ? t("hide") : t("show")} className="p-1.5 -m-1.5 rounded-lg" style={{ color: C.muted }}>{showCode ? <EyeOff size={16} /> : <Eye size={16} />}</button>
-        </div>
-      </Card>
+
     </div>
   );
 }

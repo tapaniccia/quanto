@@ -38,3 +38,28 @@ html[data-theme=dark] .quanto-category-disclosure,html[data-theme=dark] .quanto-
   .quanto-row-classification .quanto-inline-category select{width:100%!important;max-width:none!important}
 }
 @media(prefers-reduced-motion:reduce){.quanto-home-actions button,.quanto-guided-footer button{transition:none}}
+
+/* Dark surfaces share a neutral base. Keep transaction colors on indicators. */
+html[data-theme=dark],html[data-theme=dark] body,.quanto-app[data-theme=dark]{
+  --q-surface:#151B23;--q-raised:#1E2632;--q-border:#334155;
+  --q-text:#F1F5F9;--q-muted:#94A3B8;--q-green:#34D399;--q-accent:#34D399;
+  --q-red:#FB7185;--q-blue:#60A5FA;--q-gold:#FBBF24;
+  --surface-raised:#1E2632;--surface-border:#334155;
+  --tone-ingreso:#151B23;--tone-egreso:#151B23;--tone-activo:#151B23;--tone-pasivo:#151B23;
+  background:#0B0F14;color:#F1F5F9;color-scheme:dark
+}
+.quanto-app[data-theme=dark] .quanto-card[data-tone]{background:#151B23!important;border-color:#334155!important}
+.quanto-app[data-theme=dark] [data-tone=ingreso]{--tone-accent:#34D399}
+.quanto-app[data-theme=dark] [data-tone=egreso]{--tone-accent:#FB7185}
+.quanto-app[data-theme=dark] [data-tone=activo]{--tone-accent:#60A5FA}
+.quanto-app[data-theme=dark] [data-tone=pasivo]{--tone-accent:#FBBF24}
+.quanto-app[data-theme=dark] .quanto-card[data-tone]{border-top-color:var(--tone-accent)!important}
+.quanto-app[data-theme=dark] :is(.quanto-panel,.quanto-budget-panel,.quanto-help-content,.quanto-account-toolbar,.quanto-sidebar,.quanto-mobile-bottom,.quanto-mobile-more){
+  background:#151B23;color:#F1F5F9;border-color:#334155
+}
+.quanto-app[data-theme=dark] .quanto-reference-cards>div{background:#1E2632;border-color:#334155;color:#F1F5F9}
+.quanto-app[data-theme=dark] :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),select,textarea){
+  background-color:#10161E!important;color:#F1F5F9!important;border-color:#475569!important
+}
+.quanto-landing[data-theme=dark]{--ql-bg:#0B0F14;--ql-panel:#151B23;--ql-soft:#1E2632;--ql-text:#F1F5F9;--ql-muted:#94A3B8;--ql-green:#34D399;--ql-gold:#FBBF24;--ql-line:#334155}
+.quanto-legal-ui[data-theme=dark]{--legal-bg:#151B23;--legal-text:#F1F5F9;--legal-muted:#94A3B8;--legal-line:#334155;--legal-green:#34D399}
